@@ -19,7 +19,7 @@ $logDirectory = Join-Path $outputDirectory 'Logs'
 [IO.Directory]::CreateDirectory($logDirectory) | Out-Null
 
 # Fail early when a required source, model or texture was omitted from the repository.
-$applicationProjects = @('FKAlpha.vcxproj', 'CG3.vcxproj')
+$applicationProjects = @('FKAlpha.vcxproj', 'MyGame.vcxproj', 'FKEngine.vcxproj', 'CG3.vcxproj')
 foreach ($relativeProject in $applicationProjects + @('externals\DirectXTex\DirectXTex.vcxproj', 'externals\imgui\imgui.vcxproj')) {
     $projectPath = Join-Path $repositoryRoot $relativeProject
     [xml]$project = [IO.File]::ReadAllText($projectPath)
@@ -83,7 +83,9 @@ try {
     $runtimeDirectory = Join-Path $outputDirectory "Bin\x64\$Configuration"
     $cg3RuntimeDirectory = Join-Path $runtimeDirectory 'CG3'
     $runtimeFiles = @(
-        'FKAlpha.exe', 'dxcompiler.dll', 'dxil.dll', 'Config\imgui.ini'
+        'FKAlpha.exe', 'dxcompiler.dll', 'dxil.dll', 'Config\imgui.ini', 'Blender\FKLink.py'
+        'MyGame\MyGame.exe', 'MyGame\dxcompiler.dll', 'MyGame\dxil.dll'
+        'MyGame\Resources\Player.png', 'MyGame\Resources\Shaders\Sprite.VS.hlsl', 'MyGame\Resources\Shaders\Sprite.PS.hlsl'
         'CG3\CG3.exe', 'CG3\dxcompiler.dll', 'CG3\dxil.dll', 'CG3\Assimp-LICENSE.txt'
         'CG3\Resources\CG3\blackhole.txt'
     )
@@ -105,7 +107,7 @@ try {
         }
     }
 
-    Write-Output "${Configuration}: FKAlpha and CG3 builds, $($shaderSources.Count) shaders and runtime resource checks passed."
+    Write-Output "${Configuration}: FKAlpha, MyGame and CG3 builds, $($shaderSources.Count) shaders and runtime resource checks passed."
 } finally {
     Pop-Location
 }

@@ -6,6 +6,9 @@
 #include <mfreadwrite.h>
 #include <wrl.h>
 #include <xapofx.h>
+#include <algorithm>
+#include <array>
+#include <bit>
 #include <cmath>
 #include <cstring>
 #include <new>
@@ -18,6 +21,17 @@ using WaveFormat = std::unique_ptr<WAVEFORMATEX, decltype(&CoTaskMemFree)>;
 constexpr auto kAllStreams = static_cast<DWORD>(MF_SOURCE_READER_ALL_STREAMS);
 constexpr auto kFirstAudioStream = static_cast<DWORD>(MF_SOURCE_READER_FIRST_AUDIO_STREAM);
 constexpr float kBassCenterHz = 80.0f;
+constexpr UINT32 kMaxSpatialOutputChannels = 32; // スピーカーマスクのビット数
+
+bool IsFinite(const Vector3& vector)
+{
+    return std::isfinite(vector.x) && std::isfinite(vector.y) && std::isfinite(vector.z);
+}
+
+X3DAUDIO_VECTOR ToAudioVector(const Vector3& vector)
+{
+    return {vector.x, vector.y, vector.z};
+}
 
 HRESULT ApplyBassBoost(IXAudio2SourceVoice& voice, UINT32 channels, float gainDb, bool& hasEffect)
 {
@@ -289,6 +303,99 @@ HRESULT Sound::PlaySe(IXAudio2* xAudio2)
     return StartPlayback(xAudio2, false, se_);
 }
 
+HRESULT Sound::InitializeSpatialSe(IXAudio2MasteringVoice& output)
+{
+    if (spatialOutput_ || se_.voice) { return MF_E_INVALIDREQUEST; }
+    DWORD speakerMask = 0;
+    const HRESULT maskResult = output.GetChannelMask(&speakerMask);
+    if (FAILED(maskResult)) { return maskResult; }
+
+    XAUDIO2_VOICE_DETAILS details{};
+    output.GetVoiceDetails(&details);
+    if (details.InputChannels == 0 || details.InputChannels != static_cast<UINT32>(std::popcount(speakerMask))) {
+        return E_NOTIMPL;
+    }
+    const HRESULT result = X3DAudioInitialize(speakerMask, X3DAUDIO_SPEED_OF_SOUND, spatialAudio_);
+    if (SUCCEEDED(result)) {
+        spatialOutput_ = &output;
+        spatialOutputChannels_ = details.InputChannels;
+    }
+    return result;
+}
+
+HRESULT Sound::SetSeSpatialization(std::optional<SpatialSeSettings> settings)
+{
+    if (settings) {
+        if (!CanSpatializeSe()) { return MF_E_NOT_INITIALIZED; }
+        constexpr float orientationTolerance = 0.001f;
+        const auto& forward = settings->listenerForward;
+        const auto& up = settings->listenerUp;
+        if (!IsFinite(settings->listenerPosition) || !IsFinite(settings->emitterPosition) ||
+            !IsFinite(forward) || !IsFinite(up) ||
+            std::abs(Vector3::Dot(forward, forward) - 1.0f) > orientationTolerance ||
+            std::abs(Vector3::Dot(up, up) - 1.0f) > orientationTolerance ||
+            std::abs(Vector3::Dot(forward, up)) > orientationTolerance ||
+            !std::isfinite(settings->fullVolumeDistance) || settings->fullVolumeDistance <= 0.0f) {
+            return E_INVALIDARG;
+        }
+    }
+    if (se_.voice) {
+        XAUDIO2_VOICE_STATE state{};
+        se_.voice->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+        if (state.BuffersQueued != 0) {
+            const HRESULT result = ApplySeSpatialization(se_, settings);
+            if (FAILED(result)) { return result; }
+        }
+    }
+    spatialSe_ = settings;
+    return S_OK;
+}
+
+HRESULT Sound::ApplySeSpatialization(Playback& playback, const std::optional<SpatialSeSettings>& settings)
+{
+    const UINT32 sourceChannels = format_->nChannels;
+    if (!settings) {
+        if (playback.defaultOutputMatrix.empty()) { return S_OK; }
+        const HRESULT result = playback.voice->SetOutputMatrix(spatialOutput_, sourceChannels,
+            spatialOutputChannels_, playback.defaultOutputMatrix.data());
+        if (SUCCEEDED(result)) { playback.defaultOutputMatrix.clear(); }
+        return result;
+    }
+
+    X3DAUDIO_LISTENER listener{};
+    listener.Position = ToAudioVector(settings->listenerPosition);
+    listener.OrientFront = ToAudioVector(settings->listenerForward);
+    listener.OrientTop = ToAudioVector(settings->listenerUp);
+
+    X3DAUDIO_EMITTER emitter{};
+    emitter.Position = ToAudioVector(settings->emitterPosition);
+    emitter.OrientFront = {0.0f, 0.0f, 1.0f};
+    emitter.OrientTop = {0.0f, 1.0f, 0.0f};
+    emitter.ChannelCount = 1;
+    emitter.InnerRadius = 0.25f;
+    emitter.CurveDistanceScaler = settings->fullVolumeDistance;
+
+    std::array<float, kMaxSpatialOutputChannels> pointMatrix{};
+    X3DAUDIO_DSP_SETTINGS dsp{};
+    dsp.SrcChannelCount = 1;
+    dsp.DstChannelCount = spatialOutputChannels_;
+    dsp.pMatrixCoefficients = pointMatrix.data();
+    X3DAudioCalculate(spatialAudio_, &listener, &emitter, X3DAUDIO_CALCULATE_MATRIX, &dsp);
+
+    // ステレオなどの効果音も、各入力チャンネルを平均して1点の音源として扱う。
+    std::array<float, static_cast<std::size_t>(XAUDIO2_MAX_AUDIO_CHANNELS) * kMaxSpatialOutputChannels> matrix;
+    for (UINT32 channel = 0; channel < spatialOutputChannels_; ++channel) {
+        std::fill_n(matrix.begin() + channel * sourceChannels, sourceChannels,
+            pointMatrix[channel] / static_cast<float>(sourceChannels));
+    }
+    if (playback.defaultOutputMatrix.empty()) {
+        playback.defaultOutputMatrix.resize(sourceChannels * spatialOutputChannels_);
+        playback.voice->GetOutputMatrix(spatialOutput_, sourceChannels, spatialOutputChannels_,
+            playback.defaultOutputMatrix.data());
+    }
+    return playback.voice->SetOutputMatrix(spatialOutput_, sourceChannels, spatialOutputChannels_, matrix.data());
+}
+
 HRESULT Sound::SetBassBoostDb(float gainDb, bool loop)
 {
     if (!std::isfinite(gainDb) || gainDb < 0.0f || gainDb > kMaxBassBoostDb) 
@@ -330,10 +437,12 @@ HRESULT Sound::StartPlayback(IXAudio2* xAudio2, bool loop, Playback& playback)
     { 
         return result; 
     }
-    Voice nextVoice{createdVoice};
-    bool hasBassEffect = false;
-    const HRESULT bassResult = ApplyBassBoost(*nextVoice, format_->nChannels, playback.bassBoostDb, hasBassEffect);
-    if (FAILED(bassResult) && hasBassEffect)
+    Playback nextPlayback{};
+    nextPlayback.voice.reset(createdVoice);
+    nextPlayback.bassBoostDb = playback.bassBoostDb;
+    const HRESULT bassResult = ApplyBassBoost(*nextPlayback.voice, format_->nChannels,
+        nextPlayback.bassBoostDb, nextPlayback.hasBassEffect);
+    if (FAILED(bassResult) && nextPlayback.hasBassEffect)
     {
         return bassResult;
     }
@@ -343,16 +452,19 @@ HRESULT Sound::StartPlayback(IXAudio2* xAudio2, bool loop, Playback& playback)
     buffer.AudioBytes = static_cast<UINT32>(pcm_.size());
     buffer.Flags = XAUDIO2_END_OF_STREAM;
     buffer.LoopCount = loop ? XAUDIO2_LOOP_INFINITE : 0;
-    result = nextVoice->SubmitSourceBuffer(&buffer);
+    if (!loop) {
+        result = ApplySeSpatialization(nextPlayback, spatialSe_);
+        if (FAILED(result)) { return result; }
+    }
+    result = nextPlayback.voice->SubmitSourceBuffer(&buffer);
     if (FAILED(result)) 
     { 
         return result;
     }
-    result = nextVoice->Start();
+    result = nextPlayback.voice->Start();
     if (SUCCEEDED(result))
     {
-        playback.voice = std::move(nextVoice);
-        playback.hasBassEffect = hasBassEffect;
+        playback = std::move(nextPlayback);
         return FAILED(bassResult) ? S_FALSE : S_OK;
     }
     return result;
@@ -368,6 +480,7 @@ void Sound::StopSe()
 {
     se_.voice.reset();
     se_.hasBassEffect = false;
+    se_.defaultOutputMatrix.clear();
 }
 
 void Sound::Stop()

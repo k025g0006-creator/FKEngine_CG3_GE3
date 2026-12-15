@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Development|x64">
+      <Configuration>Development</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{9b3ac4fc-3604-4754-b93f-9fc3f65baca4}</ProjectGuid>
+    <RootNamespace>FKEngine</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <Import Project="Config\Engine.props" />
+  <ItemGroup>
+    <ClCompile Include="Source\Engine\Graphics\ModelManager.cpp" />
+    <ClCompile Include="Source\Engine\Graphics\Model.cpp" />
+    <ClCompile Include="Source\Engine\Graphics\BlenderScene.cpp" />
+    <ClInclude Include="Source\Engine\Graphics\BlenderScene.h" />
+    <ClCompile Include="Source\Engine\Graphics\ModelBase.cpp" />
+    <ClCompile Include="Source\Engine\Graphics\Object3DBase.cpp" />
+    <ClCompile Include="Source\Engine\Debug\DebugCamera.cpp" />
+    <ClCompile Include="Source\Engine\Debug\ImGuiManager.cpp" />
+    <ClCompile Include="Source\Engine\Graphics\DirectXBase.cpp" />
+    <ClCompile Include="Source\Engine\Graphics\ViewCamera.cpp" />
+    <ClCompile Include="Source\Engine\Graphics\MaltiCamera.cpp" />
+    <ClCompile Include="Source\Engine\Graphics\SRVInformationManager.cpp" />
+    <ClCompile Include="Source\Engine\Graphics\SpriteBase.cpp" />
+    <ClCompile Include="Source\Engine\Graphics\Sprite.cpp" />
+    <ClCompile Include="Source\Engine\Debug\D3DResourceLeakChecker.cpp" />
+    <ClCompile Include="Source\Engine\Input\Input.cpp" />
+    <ClCompile Include="Source\Engine\Core\Logger.cpp" />
+    <ClInclude Include="Source\Engine\Core\BaseScene.h" />
+    <ClInclude Include="Source\Engine\Core\AbstractSceneFactory.h" />
+    <ClCompile Include="Source\Engine\Core\BaseScene.cpp" />
+    <ClInclude Include="Source\Engine\Core\SceneManager.h" />
+    <ClCompile Include="Source\Engine\Core\SceneManager.cpp" />
+    <ClInclude Include="Source\Engine\Graphics\ParticleSystem.h" />
+    <ClInclude Include="Source\Engine\Graphics\EffekseerSceneEffect.h" />
+    <ClCompile Include="Source\Engine\Graphics\EffekseerSceneEffect.cpp" Condition="'$(EnableEffekseer)' == 'true'" />
+    <ClCompile Include="Source\Engine\Graphics\ParticleSystem.cpp">
+      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
+      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Math\Matrix4x4.cpp" />
+    <ClCompile Include="Source\Engine\Graphics\ResourceObject.cpp" />
+    <ClCompile Include="Source\Engine\Core\StringUtility.cpp" />
+    <ClCompile Include="Source\Engine\Audio\Sound.cpp" />
+    <ClCompile Include="Source\Engine\Core\WinApp.cpp" />
+    <ClCompile Include="Source\Engine\Core\FPFramework.cpp" />
+    <ClInclude Include="Source\Engine\Graphics\ModelManager.h" />
+    <ClInclude Include="Source\Engine\Graphics\Model.h" />
+    <ClInclude Include="Source\Engine\Graphics\ModelBase.h" />
+    <ClInclude Include="Source\Engine\Graphics\Object3DBase.h" />
+    <ClInclude Include="Source\Engine\Graphics\BlendMode.h" />
+    <ClInclude Include="Source\Engine\Debug\DebugCamera.h" />
+    <ClInclude Include="Source\Engine\Debug\ImGuiManager.h" />
+    <ClInclude Include="Source\Engine\Graphics\DirectXBase.h" />
+    <ClInclude Include="Source\Engine\Graphics\ViewCamera.h" />
+    <ClInclude Include="Source\Engine\Graphics\MaltiCamera.h" />
+    <ClInclude Include="Source\Engine\Graphics\SRVInformationManager.h" />
+    <ClInclude Include="Source\Engine\Graphics\SpriteBase.h" />
+    <ClInclude Include="Source\Engine\Graphics\Sprite.h" />
+    <ClInclude Include="Source\Engine\Debug\D3DResourceLeakChecker.h" />
+    <ClInclude Include="Source\Engine\Input\Input.h" />
+    <ClInclude Include="Source\Engine\Core\Logger.h" />
+    <ClInclude Include="Source\Engine\Math\Matrix4x4.h" />
+    <ClInclude Include="Source\Engine\Graphics\ResourceObject.h" />
+    <ClInclude Include="Source\Engine\Audio\Sound.h" />
+    <ClInclude Include="Source\Engine\Core\StringUtility.h" />
+    <ClInclude Include="Source\Engine\Core\WinApp.h" />
+    <ClInclude Include="Source\Engine\Core\FPFramework.h" />
+    <ClCompile Include="Source\Engine\Math\Vector2.cpp" />
+    <ClCompile Include="Source\Engine\Math\Vector3.cpp" />
+    <ClInclude Include="Source\Engine\Math\Vector2.h" />
+    <ClInclude Include="Source\Engine\Math\Vector3.h" />
+    <ClInclude Include="Source\Engine\Math\Vector4.h" />
+    <ClInclude Include="Source\Engine\Math\Transform.h" />
+    <ClCompile Include="Source\Engine\Graphics\TextureManager.cpp" />
+    <ClInclude Include="Source\Engine\Graphics\TextureManager.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

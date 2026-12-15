@@ -120,7 +120,7 @@ bool FPFramework::Initialize()
     platform_.mediaStarted = true;
 
     windowStarted_ = true;
-    window_.Initialize();
+    window_.Initialize(GetWindowTitle());
     const HWND hwnd = window_.GetHwnd();
     Logger::Log(log_, std::format("Application Started. Window Size: {}x{}", WinApp::kClientWidth, WinApp::kClientHeight));
     if (!directX_.Initialize(hwnd, WinApp::kClientWidth, WinApp::kClientHeight))
@@ -163,8 +163,8 @@ bool FPFramework::StartScenes(std::unique_ptr<AbstractSceneFactory> factory, Sce
 
 SceneContext FPFramework::GetSceneContext()
 {
-    return {directX_, srvManager_, *spriteBase_, audioReady_ ? audio_.Get() : nullptr,
-        smokeTest_, log_, resourceDirectory_, sceneArguments_};
+    return {directX_, srvManager_, *spriteBase_, audioReady_ ? audio_.Get() : nullptr, masterVoice_,
+        smokeTest_, log_, resourceDirectory_, sceneArguments_, window_};
 }
 
 bool FPFramework::Update(float deltaTime)

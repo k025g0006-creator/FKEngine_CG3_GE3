@@ -15,10 +15,13 @@ class DirectXBase
 {
 public:
 	static constexpr UINT kBackBufferCount = 2;
+	static constexpr DXGI_FORMAT kRenderTargetFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+	static constexpr DXGI_FORMAT kDepthStencilFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
 	bool Initialize(HWND hwnd, UINT width, UINT height);
 	void Finalize();
 	void PreDraw(const float clearColor[4]);
+	void BindMainRenderTargets();
 	void PostDraw();
 	Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(const std::wstring& filePath, const wchar_t* profile);
 	Microsoft::WRL::ComPtr<ID3D12Resource> CreateBufferResource(size_t sizeInBytes);
@@ -30,6 +33,7 @@ public:
 	Microsoft::WRL::ComPtr<ID3D12Device>& GetDevice() { return device_; }
 	ID3D12CommandQueue* GetCommandQueue() const { return commandQueue_.Get(); }
 	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList>& GetCommandList() { return commandList_; }
+	ID3D12Resource* GetCurrentBackBuffer() const { return backBuffers_[currentBackBufferIndex_].Get(); }
 
 private:
 	bool InitializeCommand();

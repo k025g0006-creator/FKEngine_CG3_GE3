@@ -27,6 +27,7 @@ public:
     int Run();
 
 protected:
+    virtual const wchar_t* GetWindowTitle() const { return L"FKEngine"; }
     virtual bool Initialize();
     virtual bool Update(float deltaTime);
     virtual void Draw();

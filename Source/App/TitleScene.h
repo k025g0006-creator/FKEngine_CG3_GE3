@@ -11,6 +11,9 @@ public:
     void UpdateInput(const Input& input, long, long, bool) override;
     void Update(float deltaTime) override;
     void Draw() override;
+#ifdef USE_IMGUI
+    void DrawSettings() override;
+#endif
     void Finalize() override;
 
 private:

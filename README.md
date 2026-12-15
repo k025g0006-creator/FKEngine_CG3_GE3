@@ -10,7 +10,9 @@
 
 | 場所 | 内容 |
 | --- | --- |
-| `Source/App` | 起動、タイトル（TitleScene）、ゲームプレイ（GameScene） |
+| `Source/App` | FKAlpha の起動、タイトル（TitleScene）、機能確認用の GameScene |
+| `Source/MyGame` | 自作ゲーム専用の起動処理（main.cpp）とプレイ画面（PlayScene.cpp） |
+| `GameResources` | 自作ゲームの画像・音声など。ビルド時に MyGame の Resources へコピー |
 | `Source/CG3` | `CG3.vcxproj` でビルドする評価課題1。入口は `Cg3DemoMain.cpp` |
 | `Source/Engine/Core` | ウィンドウ、ログ、文字列処理 |
 | `Source/Engine/Graphics` | DirectX基盤と描画リソース |
@@ -20,7 +22,7 @@
 | `Source/Engine/Debug` | デバッグカメラ、リソースリーク確認 |
 | `Resources` | モデル、テクスチャ、音声などの素材 |
 | `Resources/Shaders` | HLSLシェーダーと共通定義。CG3 デモ用は `Resources/Shaders/CG3` |
-| `externals` | 使用中の外部ライブラリ（DirectXTex・ImGui・Assimp） |
+| `externals` | 使用中の外部ライブラリ（DirectXTex・ImGui・Assimp・nlohmann JSON） |
 | `Config` | 共通ビルド設定、ImGuiの配置設定、スペルチェック辞書 |
 | `../FKEngine_Build` | プロジェクト外に置く実行ファイル、静的ライブラリ、中間ファイル、ログ |
 | `Archive` | 旧コピー、提出用フォルダ、旧設定の保管場所 |
@@ -29,8 +31,9 @@
 
 - 共通出力先：`../FKEngine_Build/`（現在の配置では`C:\FKEngine_Build`）
 - GE3 の実行ファイル：`../FKEngine_Build/Bin/x64/<構成>/FKAlpha.exe`
+- 自作ゲームの実行ファイル：`../FKEngine_Build/Bin/x64/<構成>/MyGame/MyGame.exe`
 - CG3 の実行ファイル：`../FKEngine_Build/Bin/x64/<構成>/CG3/CG3.exe`
-- 外部ライブラリ：`../FKEngine_Build/Lib/x64/<構成>/DirectXTex.lib`、Debug・Releaseでは`ImGui.lib`も生成
+- 外部ライブラリ：`../FKEngine_Build/Lib/x64/<構成>/DirectXTex.lib` と `ImGui.lib`
 - 中間ファイル：`../FKEngine_Build/Obj/x64/<構成>/<プロジェクト>/`
 - DirectXTexの生成シェーダー：`../FKEngine_Build/Generated/DirectXTex/x64/<構成>/`
 - 実行時ログ・クラッシュダンプ：実行ファイルの隣の`Logs/`・`Dumps/`
@@ -39,9 +42,61 @@
 
 Visual Studioでの作業ディレクトリは、`FKAlpha` がプロジェクトのルート、`CG3` が `CG3.exe` のある出力フォルダです。ビルド後には、必要な素材・シェーダー・DXCのDLLが各実行ファイルの隣にコピーされます。実行フォルダを別の場所へ渡すときは、実行ファイルに付属する `Resources`、設定、DLL も一緒にコピーしてください。
 
-DirectXTexとImGuiはソリューション内の静的ライブラリプロジェクトとしてビルドし、プロジェクト参照でリンクします。ImGui 1.93.0 は `FKAlpha` の Debug、`CG3` の Debug と Release で有効です。
+DirectXTexとImGuiはソリューション内の静的ライブラリプロジェクトとしてビルドし、プロジェクト参照でリンクします。添付版の ImGui 1.93.2 WIP は、`FKAlpha` と `CG3` の Debug・Development・Release すべてで有効です。
 
 新しいC++ファイルは担当する`Source`配下に置いてプロジェクトへ登録し、ソリューションエクスプローラーでも同じフォルダのフィルターへ追加してください。
+
+## JSON を使う
+
+`FKEngine`、`FKAlpha`、`MyGame`、`CG3` では、全構成で nlohmann JSON 3.12.0 を使えます。`externals/json/include` にヘッダーを同梱しています。追加のリンク設定は不要です。
+
+```cpp
+#include <nlohmann/json.hpp>
+
+void Example()
+{
+    const nlohmann::json settings = {{"speed", 320.0f}};
+    const auto text = settings.dump(2);
+    const auto loaded = nlohmann::json::parse(text);
+    const float speed = loaded.value("speed", 320.0f);
+}
+```
+
+配布時は `externals/json/LICENSE.MIT` の著作権表示と許諾文を同梱してください。
+
+## Blender 5.1 から FK Editor に送る
+
+1. `FKAlpha` をビルドして起動し、ヒエラルキーの「Blender → 連携・再読み込み」を選びます。
+2. 「Blender を起動」を押します。標準の `C:\Program Files\Blender Foundation\Blender 5.1\blender.exe` で、実行ファイル横の `Blender/FKLink.py` を読み込みます。ユーザー設定や起動ファイルは変更しません。
+3. Blender でモデルを開き、オブジェクトモードで送りたいメッシュをまとめて選択します。3D ビューで N を押し、「FKEngine → 選択メッシュを送信」を押します。
+4. FK Editor は約0.5秒ごとに更新を確認します。初回は受信モデルだけを表示します。サンプルと重ねるには「Blender モデルだけを表示」をオフにします。左のオブジェクト名から表示・位置・回転・スケール・ベースカラーを編集できます。
+
+**再送すると選択一式が前回の受信内容を置き換えます。** エディター側の調整は Blender には書き戻しません。「自動受信」をオフにすると「再読み込み」を押したときだけ反映します。受信に失敗した場合は直前のモデルを維持します。
+
+受け渡し先は起動した構成の `FKAlpha.exe` と同じ場所にある `Blender/scene.fkmesh` と、その隣の画像です。別の構成ではその構成から Blender を起動してください。ファイルを移す場合は画像も含めてコピーします。外部通信はありません。Blender を別の場所にインストールした場合は、その Blender の起動引数に `--python "FKAlpha.exe のあるフォルダ\Blender\FKLink.py"` を指定します。
+
+- 送信対象は選択した静的メッシュです。モディファイア評価後の形状・法線・アクティブ UV・マテリアルごとの色、Principled BSDF の Base Color に直接接続した PNG/JPEG を扱います。
+- Blender の座標 (X, Y, Z) は FK の (X, Z, Y) に変換します。ワールド回転とスケールは頂点に適用し、原点の位置を別に保持します。親子関係、リグ、アニメーション、複雑なシェーダーノードは転送しません。
+- 1回あたりマテリアル別の描画単位は最大256個、頂点データは128 MiBまでです。画像は内容ごとに保存するため、差し替え前の画像ファイルも残ります。
+- 送信後に `FKAlpha.exe --smoke-test --blender-test` を実行すると、描画・再読み込み・無効ファイルの拒否を検証できます。
+
+## UI画像をドラッグ＆ドロップで配置する
+
+1. `FKAlpha` を起動し、タイトルで Enter を押してゲーム画面に進みます。
+2. エクスプローラーから PNG・JPEG・BMP をゲーム画面にドロップします。透過素材には PNG を使います。画像の中心がドロップ位置に来るように配置し、端では画面内に収めます。大きな画像は縦横比を保って縮小します。
+3. 「シーン編集 → スプライト」でファイル名の付いた項目を開き、位置・サイズ・回転・透明度を調整します。複製や削除もできます。
+
+複数の画像を同時に追加できます。スプライトは既存分を含めて最大256枚です。配置は現在のゲームシーン内のプレビュー用です。シーンを離れるとリセットされ、元画像や `MyGame` の素材は変更されません。
+
+## 自作ゲームを作る
+
+1. Visual Studio で `FKAlpha.slnx` を開き、`MyGame` を右クリックして「スタートアップ プロジェクトに設定」を選びます。
+2. F5 で起動します。サンプルでは矢印キーで画面内のスプライトを動かせます。
+3. `Source/MyGame/PlayScene.cpp` の `UpdateInput` で操作、`Update` でゲームの進行、`Draw` で描画を変更します。画像は `GameResources/Player.png` を差し替えて再ビルドします。
+
+`FKAlpha` と `MyGame` はそれぞれ独立した実行プロジェクトです。どちらも `Source/Engine` から作る共通ライブラリ `FKEngine.lib` を参照します。描画や入力などの共通機能は `FKEngine` で開発し、既存のシーンや調整画面を使うときは `FKAlpha` を起動します。両方のコンパイル設定は `Config/Engine.props` で共有します。
+
+`MyGame` の作業ディレクトリは実行ファイルのあるフォルダです。共通シェーダーは `Resources/Shaders` からコピーされるため、ゲーム固有の素材は `GameResources` 内の `Shaders` 以外に置きます。
 
 ## GE3・CG3とmainの使い分け
 
@@ -64,6 +119,22 @@ DirectXTexとImGuiはソリューション内の静的ライブラリプロジ�
 
 `CG3.vcxproj` は `Source/CG3/Cg3DemoMain.cpp` を入口とする評価課題1の実行プロジェクトです。`Archive` には旧版の資料や提出物を保管しています。
 
+### シーン編集画面
+
+上部の CPU・GPU は FKAlpha プロセスの使用率です。CPU は全論理コア合計が 100% です。GPU は描画に使用するアダプター上の GPU エンジン別の使用率のうち最大値です。約1秒ごとに別スレッドで計測し、計測開始前や取得できない場合は「—」を表示します。対応する Windows 環境では `FKAlpha.exe --smoke-test --usage-test` で両方の値を検証できます。
+
+タイトル画面の「ゲームを始める」（Enter）でゲーム画面に進みます。「シーン編集」上部の「シーン → タイトルに戻る」（Esc）でタイトルに戻ります。再びゲームを始めると、シーン内で編集した値は初期状態に戻ります。
+
+`FKAlpha` で Enter を押してゲーム画面に進むと、「シーン編集」ウィンドウが表示されます。上部のタブで分類を切り替え、項目を開くとその直下で設定を編集できます。「エフェクト」から「CosmicMist」を選ぶと、SDKが有効な環境で再生位置を設定してプレビューできます。
+
+### 平行光の影
+
+「シーン編集 → カメラ・照明 → ライティング」で平行光の向き、影の濃さ、影の柔らかさを調整できます。影の濃さを 0 にすると影用の描画を省きます。影の方向は平行光の向きに追従します。環境光とポイントライト、スポットライトは影の中でも独立して加算されます。
+
+ゲーム画面では、表示中の3Dモデルを平行光の視点から2048×2048の深度テクスチャに描きます。投影範囲は原点を中心に光の向きに対して幅・高さ各32ワールド単位です。
+
+「影の品質」で影を受けるピクセルごとの比較サンプラーの呼び出し回数を選べます。初期値は「バランス」（4回）です。「軽量」（1回）は輪郭がくっきりし、「高品質」（9回）は従来の描画になります。「影の柔らかさ」が 0 の場合も同じ位置の比較は1回にまとめます。ポイントライトとスポットライトは消灯時と照射範囲外で減衰や反射の計算を省きます。
+
 ### 音声ファイルの再生
 
 `Sound::Load()` は WAV と MP3 を Media Foundation で読み込み、PCM を XAudio2 へ渡します。非圧縮 WAV は元のサンプルレート、チャンネル構成、ビット深度を使います。圧縮音声の出力は、デコーダーが対応する場合に 32-bit float を使い、それ以外はデコーダーが提供する整数 PCM を使います。読み込んだ音声は PCM に展開してメモリに保持します。
@@ -72,17 +143,30 @@ DirectXTexとImGuiはソリューション内の静的ライブラリプロジ�
 
 実行ファイルのあるフォルダーで `--bgm` を指定すると BGM がループ再生され、`--sound` で SE を差し替えられます。
 
-Debug x64 の ImGui では、右上の「サウンド」パネルから BGM と SE をそれぞれ選んで再生・停止できます。音源を追加するには、プロジェクトの `Resources/Audio` に MP3 を置いてビルドします。実行フォルダーの `Resources` に直接置いた場合は「音源一覧を更新」を押すと一覧に反映されます。
+「オーディオ」タブで「BGM」または「効果音」を開き、再生・停止できます。音源を追加するには、プロジェクトの `Resources/Audio` に MP3 を置いてビルドします。実行フォルダーの `Resources` に直接置いた場合は「音源一覧を更新」を押すと一覧に反映されます。
 
 BGM と SE の「低音ブースト」は個別に 0〜12 dB で設定でき、XAudio2 の FXEQ で 80 Hz 付近を強調します。初期値は 0 dB で、再生中のボイスにも反映します。イコライザーを適用できない出力環境では、元の音で再生します。
+
+「オーディオ → 効果音」で「3D効果音を使う」を有効にすると、使用中のカメラが聞き手になります。「効果音」で「音源の位置」と「減衰が始まる距離」を変更し、「再生」または Space で聞こえ方を確認できます。音源の方向に応じてスピーカーへの配分が変わり、設定距離を超えると音量が下がります。ステレオ素材も1点の音源として扱い、BGMは通常のチャンネル配置で再生します。起動時から有効にするには `--spatial-se` を指定します。
 
 ```powershell
 .\FKAlpha.exe --bgm 'C:\Music\bgm.mp3' --sound 'C:\Music\jump.mp3'
 ```
 
+### Effekseer
+
+`FKAlpha` と `CG3` は `Source/Engine/Graphics/EffekseerSceneEffect` にある DirectX 12 の再生処理を共有します。SDK を準備すると、対応する構成で両プロジェクトの Effekseer が有効になります。
+
+1. Effekseer の C++ SDK ソースを展開し、`.\SetupEffekseer.ps1 -SdkSource 'C:\path\to\EffekseerForCpp'` を実行します。Debug・Release 用のライブラリが `x64\EffekseerSDK` に配置されます。
+2. `FKAlpha` をビルドして起動し、Enter でゲーム画面に入って F3 を押すと、同梱の CosmicMist を再生できます。
+
+別のシーンから使う場合は、`Initialize` にエフェクトのパスと倍率、`Play` に再生位置を渡します。シーンの更新時にカメラ行列を渡して `Update` を呼び、3D 描画の後で `Draw` を呼びます。続けて Sprite や ImGui を描くときは、エンジン側のディスクリプターヒープを再設定します。`GameScene.cpp` に呼び出し例があります。
+
+SDK の場所は MSBuild の `EffekseerSdkDir` で指定できます。SDK がない環境や `EnableEffekseer=false` を指定したビルドでも、両プロジェクトを起動できます。
+
 ### パーティクルのテクスチャグループ
 
-Debug の ImGui で「パーティクルグループ」から「Plane のテクスチャ」を選ぶと、`plane.obj` に設定された画像（現在は `uvChecker.png`）をプレビューできます。「発生数」と「発生位置」を調整し、「パーティクルを追加」を押すと、その画像を使った粒子が発生します。Plane の自動発生は初期状態でオフで、円と Plane の粒子は同時に表示できます。発生数と表示上限はそれぞれのグループに適用され、上限は100個です。
+「エフェクト」タブで「Planeパーティクル」を選ぶと、`plane.obj` に設定された画像（現在は `uvChecker.png`）をプレビューできます。「発生数」と「発生位置」を調整し、「パーティクルを追加」を押すと、その画像を使った粒子が発生します。Plane の自動発生は初期状態でオフで、円と Plane の粒子は同時に表示できます。発生数と表示上限はそれぞれのグループに適用され、上限は100個です。
 
 粒子はグループごとに連続したメモリへ確保し、寿命を迎えた要素は末尾と入れ替えて削除します。`ParticleSystem::Update()` はフレーム間の経過時間を秒で受け取り、発生間隔・移動・寿命に使います。
 
@@ -122,7 +206,7 @@ Debug の ImGui で「パーティクルグループ」から「Plane のテク�
 - `.pdb`・`.obj`などのビルド生成物、実行ファイル、DLL、個人用のVisual Studio設定を検出します。
 - `Build`・`x64`・`.vs`・`logs`・NuGetキャッシュなどの出力フォルダも検出します。
 - `.gitignore`で除外されているのに、すでにGitで追跡されているファイルも検出します。
-- `Resources`内のモデル用`.obj`は許可します。ImGui同梱の4本のGLFWライブラリは`Config/RepositoryFilePolicy.json`に理由付きで登録しています。`Source/Engine/Debug`はソースフォルダなので許可します。
+- `Resources`内のモデル用`.obj`は許可します。Assimpの静的ライブラリは`Config/RepositoryFilePolicy.json`に理由付きで登録しています。`Source/Engine/Debug`はソースフォルダなので許可します。
 
 手元で確認する場合は、リポジトリのルートで次を実行します。
 
@@ -143,13 +227,13 @@ Gitの除外規則と追跡済みファイルの確認には、[git ls-filesの�
 
 TextureManager::InitializeとSpriteBase::Initialize後に、Sprite::Initializeへ共通設定と画像ファイルパスを渡します。画像はTextureManagerが共有・保持します。SRVの割り当てはSRVInformationManagerが担当します。Spriteはシーンの更新時にUpdateを呼び、3D/Particleの描画後にSpriteBase::SetCommonRenderStateを1回呼んでからDrawします。各インスタンスのComPtrがバッファを解放するので、手動のReleaseは不要です。
 
-初期状態は同じSpriteBaseから2枚の画像を表示します。ImGuiの「スプライト」で操作対象を選び、位置・サイズ・回転・色・透明度・基準点・UVを個別に変更できます。初期UVは左上(0,0)、右下(1,1)です。
+初期状態は同じSpriteBaseから2枚の画像を表示します。「スプライト」タブから対象を開き、位置・サイズ・回転・色・透明度・基準点・UVを個別に変更できます。初期UVは左上(0,0)、右下(1,1)です。
 SpriteBaseの初期化は、Initialize → CreateGraphicsPipelineState → CreateRootSignatureの順に呼び出し、RootSignatureの完成後にPSOを生成します。描画時はDirectXBase::PreDraw → SRVInformationManager::PreDraw → 3D/Particle描画 → SpriteBase::SetCommonRenderState → 各Sprite::Drawの順です。DirectXBaseは非所有ポインタで参照し、GetDirectXBaseから取得できます。
 
 Spriteの初期化はCreateVertexData、CreateMaterialData、CreateTransformationMatrixDataに分割しています。VertexData（位置・UV・法線）、Material（色・照明フラグ・UV行列）、TransformationMatrix（WVP・World）はSprite内の構造体で、対応するGPUバッファも各インスタンスが所有します。Sprite専用シェーダーも同じレイアウトに揃えています。
 数学の共有型はSource/Engine/MathのVector2.h、Vector3.h、Vector4.h、Matrix4x4.h、Transform.hへ分離しています。変形情報はFKEngine::Transform、行列などの自由関数はMath名前空間です。Matrix4x4の演算子は型と同じスコープに置き、Mathの計算へ委譲します。
 
-ImGuiの「スプライト」では、UVチェッカー・モンスターボール画像・円形画像・草・フェンスを選んで1～20枚ずつ生成できます（最大256枚）。選択した1枚の位置・回転・色と透明度・サイズは、Spriteのsetter/getterを通じて編集します。複製は設定を引き継ぎ、少し位置をずらして追加します。個別削除・全削除後も再生成できます。可変リストはstd::vector<std::unique_ptr<Sprite>>で所有し、削除時と終了時に自動解放します。共通のSpriteBaseは変更しません。
+「スプライトの管理」では、UVチェッカー・モンスターボール画像・円形画像・草・フェンスを選んで1～20枚ずつ生成できます（最大256枚）。選択した1枚の位置・回転・色と透明度・サイズは、Spriteのsetter/getterを通じて編集します。複製は設定を引き継ぎ、少し位置をずらして追加します。個別削除・全削除後も再生成できます。可変リストはstd::vector<std::unique_ptr<Sprite>>で所有し、削除時と終了時に自動解放します。共通のSpriteBaseは変更しません。
 描画のsmoke-testは、13枚への追加・複製、個別削除と全削除、空の状態から1枚への再生成を3フレームで確認します。通常起動ではこの自動操作を行いません。
 
 ### テクスチャ管理
@@ -159,7 +243,7 @@ SRVInformationManagerは512枠の共有ヒープを持ち、ImGui・テクスチ
 画像のデコードとMipMap生成はTextureManager、GPUリソースの生成・転送はDirectXBaseの役割です。シーン切り替えなどでテクスチャを解放する場合は、描画側の参照を外してから `UnloadTexture(textureIndex)` を呼びます。登録はその時点で外れ、転送用UploadHeap・画像リソース・SRVは `DirectXBase::PostDraw` のGPU完了待ち後に `ReleaseCompletedResources()` で回収します。解放したSRV枠は再利用できます。終了順は、GPU完了 → 全Sprite解放 → TextureManager::Finalize → SRVInformationManager::Finalize → DirectXBase解放です。
 
 ImGui は Windows のフォントフォルダーからメイリオ、游ゴシックの順に探し、どちらも読み込めない場合は ImGui の内蔵フォントを使います。ImGui 描画直前には共有SRVヒープを設定します。
-ImGuiの「選択中の画像」で既存Spriteの画像を切り替えられます。「読み込み済み画像」はキャッシュ枚数であり、Spriteを複製しても増えません。「元画像サイズに合わせる」で画像の解像度を表示サイズへ反映します。smoke-testはパス違いでの重複読込防止、読込失敗時のキャッシュ不変、転送完了後のUploadHeap解放も確認します。
+対象のスプライトを開くと、「画像」の欄で表示する画像を切り替えられます。「読み込み済み画像」はキャッシュ枚数であり、Spriteを複製しても増えません。「元画像サイズに合わせる」で画像の解像度を表示サイズへ反映します。smoke-testはパス違いでの重複読込防止、読込失敗時のキャッシュ不変、転送完了後のUploadHeap解放も確認します。
 
 ### アンカー・反転・画像の切り出し
 
@@ -206,7 +290,7 @@ ViewCameraがワールド・ビュー・投影・ビュー投影行列を計算�
 
 GPU完了後にParticleSystemとObject3DBaseをFinalizeし、手続き生成Model → ModelManager → TextureManager → DirectXBaseの順に解放します。ModelManagerが管理するModelとModelBaseは内部で解放されます。SetModelは所有権を移さないため、参照中のModelを先に破棄しないでください。ParticleSystemは描画時にModelの頂点を借り、インスタンスのバッファと専用パイプラインを所有します。
 
-MaltiCameraは複数のViewCameraを所有し、描画に使う1台を選びます。F2またはImGuiの「使用するカメラ」で標準・斜め・俯瞰を切り替えられます。ImGuiでは選択したカメラの位置、回転、垂直視野角、アスペクト比、クリップ距離を変更できます。F1でデバッグカメラを切り替えます。デバッグカメラは回転を加えるたびに基底を正規直交化します。描画前に選択中のカメラを更新し、3DオブジェクトとParticleでビュー投影行列を共有します。
+MaltiCameraは複数のViewCameraを所有し、描画に使う1台を選びます。F2で標準・斜め・俯瞰を切り替えられます。「カメラ・照明」タブでカメラを開くと、設定を編集でき、「このカメラを使う」で表示にも反映できます。F1でデバッグカメラを切り替えます。デバッグカメラは回転を加えるたびに基底を正規直交化します。描画前に選択中のカメラを更新し、3DオブジェクトとParticleでビュー投影行列を共有します。
 
 smoke-testでは同じModelの共有と配置の独立性、Transformのsetter/getter、ModelなしのUpdate/Draw、非均一スケールの法線変換、カメラ行列、読込失敗後の再初期化を検証し、3フレーム描画します。
 
@@ -225,7 +309,7 @@ object.SetModel("terrain.obj"); // 同じ配置で別の見た目に切り替え
 
 ファイル名だけならResources内を探し、ディレクトリ付き・絶対パスなら指定された場所を使います。相対／絶対パス、./、区切り文字、Windowsの大小文字の表記違いは正規化して重複読込を防ぎます。FindModelは未登録ならnullptrを返し、パス指定のSetModelも未登録ならモデルの割当を解除します。SetModelは自動読込しないため、先にLoadModelを呼んでください。読込失敗時はキャッシュに登録しません。
 
-ImGuiの「モンスターボール」内の「2体目のモデル」で、球・plane・terrainを切り替えられます。手続き生成した球は従来のModelData初期化を使い、Managerが所有するModelBaseを借りています。smoke-testはキャッシュの重複防止、未登録検索、失敗時のキャッシュ不変性、モデルの差し替えと3フレーム描画を確認します。
+「3D」タブで「モンスターボール 2」を開くと、「モデル」で球・plane・terrainを切り替えられます。手続き生成した球は従来のModelData初期化を使い、Managerが所有するModelBaseを借りています。smoke-testはキャッシュの重複防止、未登録検索、失敗時のキャッシュ不変性、モデルの差し替えと3フレーム描画を確認します。
 
 終了時はGPU完了 → 全Objectと手続き生成Modelの解放 → ModelManager::Finalize → TextureManager::Finalize → SRVInformationManager::Finalize → DirectXBaseの終了の順です。Finalize後にGetInstanceを呼ぶと新しい未初期化インスタンスが生成されるため、終了処理では呼びません。
 

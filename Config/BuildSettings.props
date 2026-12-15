@@ -9,4 +9,9 @@
     <LocalDebuggerWorkingDirectory>$(FKEngineRoot)</LocalDebuggerWorkingDirectory>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
   </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(MSBuildProjectDirectory)\' == '$(FKEngineRoot)'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(FKEngineRoot)externals\json\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
 </Project>

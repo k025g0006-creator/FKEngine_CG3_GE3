@@ -15,7 +15,8 @@ public:
 
     ViewCamera& AddCamera(std::string name);
     void SetActiveCamera(std::size_t index);
-    ViewCamera& GetActiveCamera() { return cameras_.at(activeIndex_).camera; }
+    ViewCamera& GetCamera(std::size_t index) { return cameras_.at(index).camera; }
+    ViewCamera& GetActiveCamera() { return GetCamera(activeIndex_); }
     const ViewCamera& GetActiveCamera() const { return cameras_.at(activeIndex_).camera; }
     std::size_t GetActiveIndex() const { return activeIndex_; }
     std::size_t GetCameraCount() const { return cameras_.size(); }

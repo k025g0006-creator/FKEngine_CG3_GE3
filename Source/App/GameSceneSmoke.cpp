@@ -4,6 +4,10 @@
 #include "ModelManager.h"
 #include "TextureManager.h"
 #include "WinApp.h"
+#include <shlobj.h>
+#include <cstring>
+#include <chrono>
+#include <format>
 #include <cmath>
 #include <filesystem>
 #include <stdexcept>
@@ -243,6 +247,21 @@ void GameScene::CheckSprites(std::ostream& logStream)
 
 void GameScene::PrepareSmokeFrame(uint32_t frame, std::ostream& logStream)
 {
+#ifdef USE_IMGUI
+    if (usageTest_ && frame == 2) {
+        const auto limit = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while ((usage_.Cpu() < 0 || usage_.Gpu() < 0) && std::chrono::steady_clock::now() < limit) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        }
+        const float cpu = usage_.Cpu(), gpu = usage_.Gpu();
+        Logger::Log(logStream, std::format("Usage smoke: CPU {:.2f}% GPU {:.2f}%", cpu, gpu));
+        if (!(cpu >= 0 && cpu <= 100 && gpu >= 0 && gpu <= 100)) {
+            throw std::runtime_error("Process usage counters unavailable or out of range.");
+        }
+    }
+#endif
+    using Filter = Object3DBase::ShadowSettings::Filter;
+    shadows_.filter = frame == 0 ? Filter::Balanced : frame == 1 ? Filter::Fast : Filter::High;
     // plane単体とParticleの両描画経路、およびデバッグカメラ経路を実行する。
     // 同じ配置で、別モデルへの差し替えもフレームをまたいで描画する。
     if (frame == 0) { secondSphere_.SetModel("plane.obj"); }
@@ -252,9 +271,32 @@ void GameScene::PrepareSmokeFrame(uint32_t frame, std::ostream& logStream)
     isDebugCameraActive_ = frame == 1;
     if (frame == 2) { cameras_.SetActiveCamera(1); }
     if (frame == 1) {
-#ifdef USE_IMGUI
-        selectedParticleGroup_ = kPlaneParticles;
-#endif
+        if (blenderTest_) {
+            if (blender_.meshes.empty()) { throw std::runtime_error("Blender import failed."); }
+            const auto count = blender_.meshes.size();
+            const auto textures = textureManager_->GetTextureCount();
+            const auto* previous = blender_.meshes.front().parts.front().get();
+            ReceiveBlender(true);
+            if (blender_.meshes.size() != count || textureManager_->GetTextureCount() != textures ||
+                blender_.meshes.front().parts.front().get() == previous) {
+                throw std::runtime_error("Blender reload failed or duplicated assets.");
+            }
+            const auto* current = blender_.meshes.front().parts.front().get();
+            bool rejected = false;
+            try {
+                // The bundled script is a known non-mesh file. Never modify the live export.
+                blender_.Load(blenderFile_.parent_path() / "FKLink.py", *modelManager_->GetModelBase(),
+                    cameras_.GetActiveCamera(), importedTextures_);
+            } catch (const std::runtime_error&) { rejected = true; }
+            if (!rejected || blender_.meshes.size() != count || blender_.meshes.front().parts.front().get() != current) {
+                throw std::runtime_error("Invalid Blender data replaced the active mesh.");
+            }
+            Logger::Log(logStream, "Blender smoke: invalid file rejected, previous scene retained.");
+            const auto& mesh = blender_.meshes.front();
+            Logger::Log(logStream, "Blender smoke: reloaded " + mesh.name + ", vertices=" +
+                std::to_string(mesh.parts.front()->model.GetModelData().vertices.size()));
+            soloBlender_ = false;
+        }
         particleSystem_.GetGroupSettings(kCircleParticles).emissionCount = 2;
         particleSystem_.GetGroupSettings(kPlaneParticles).emissionCount = 5;
         if (particleSystem_.GetTextureHandle(kCircleParticles).ptr == particleSystem_.GetTextureHandle(kPlaneParticles).ptr ||
@@ -355,7 +397,32 @@ void GameScene::PrepareSmokeFrame(uint32_t frame, std::ostream& logStream)
             throw std::runtime_error("Texture SRV was not available for reuse after GPU completion.");
         }
         Logger::Log(logStream, "Texture smoke: unloaded texture SRV reused after GPU completion.");
+        // Explorer と同じ形式で、未対応ファイルと PNG 2 枚の一括ドロップを送る。
+        constexpr wchar_t files[] = L"unsupported.txt\0Resources\\circle.png\0Resources\\Title.png\0";
+        const auto memory = GlobalAlloc(GHND, sizeof(DROPFILES) + sizeof(files));
+        auto* drop = static_cast<DROPFILES*>(GlobalLock(memory));
+        if (!drop) { GlobalFree(memory); throw std::runtime_error("Cannot create drop test."); }
+        drop->pFiles = sizeof(DROPFILES);
+        drop->fWide = TRUE;
+        RECT rect{};
+        GetClientRect(window_->GetHwnd(), &rect);
+        drop->pt = {rect.right / 2, rect.bottom / 2};
+#ifdef USE_IMGUI
+        drop->pt.x = LONG((sceneView_.x + sceneView_.width * 0.5f) * rect.right / WinApp::kClientWidth);
+        drop->pt.y = LONG((sceneView_.y + sceneView_.height * 0.5f) * rect.bottom / WinApp::kClientHeight);
+#endif
+        std::memcpy(drop + 1, files, sizeof(files));
+        GlobalUnlock(memory);
+        SendMessageW(window_->GetHwnd(), WM_DROPFILES, reinterpret_cast<WPARAM>(memory), 0);
     } else if (frame == 2) {
+        if (sprites_.size() != 2 || sprites_[0]->GetTextureIndex() != textureManager_->GetTextureIndexByFilePath(spriteTextures[2]) ||
+            std::abs(sprites_[0]->GetPosition().x + sprites_[0]->GetSize().x * 0.5f - WinApp::kClientWidth * 0.5f) > 2 ||
+            sprites_[1]->GetSize().y > WinApp::kClientHeight) {
+            throw std::runtime_error("UI file drop test failed.");
+        }
+        sprites_.clear();
+        ReleaseUnusedImages();
+        Logger::Log(logStream, "UI drop smoke: two PNG sprites drawn, unsupported file skipped.");
         CreateSprite(spriteTextures[0], { 16.0f, 16.0f }, { 160.0f, 160.0f });
         deferredSmokeSprite_->SetTextureIndex(UINT32_MAX);
         Logger::Log(logStream, "Sprite smoke: deferred image detached safely.");

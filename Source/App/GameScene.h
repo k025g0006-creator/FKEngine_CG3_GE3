@@ -1,7 +1,11 @@
 #pragma once
 
 #include "BlendMode.h"
+#include "BlenderScene.h"
 #include "DebugCamera.h"
+#ifdef USE_IMGUI
+#include "EditorUsage.h"
+#endif
 #include "BaseScene.h"
 #include "MaltiCamera.h"
 #include "Model.h"
@@ -10,6 +14,9 @@
 #include "Sprite.h"
 #include "SpriteBase.h"
 #include "Sound.h"
+#ifdef FK_ENABLE_EFFEKSEER
+#include "EffekseerSceneEffect.h"
+#endif
 #include <array>
 #include <iosfwd>
 #include <memory>
@@ -39,8 +46,20 @@ public:
 private:
     void InitializeModels();
     void InitializeSprites();
+    void ImportDroppedImages();
+    void ReleaseUnusedImages();
+    void ReceiveBlender(bool force);
+    BlenderScene blender_;
+    std::filesystem::path blenderFile_;
+    std::filesystem::file_time_type blenderStamp_{};
+    std::string blenderStatus_;
+    float blenderTimer_ = 0;
+    bool autoReceive_ = true;
+    bool soloBlender_ = false;
+    bool blenderTest_ = false;
     bool InitializeAudio(const SceneContext& context);
-    void PlaySe();
+    HRESULT PlaySe();
+    HRESULT UpdateSeSpatialization(const ViewCamera& camera);
     void ReturnToTitle();
     Sprite& CreateSprite(const std::string& texture, const Vector2& position, const Vector2& size);
     Sprite& DuplicateSprite(std::size_t index);
@@ -49,12 +68,34 @@ private:
     void CheckSprites(std::ostream& log);
     void CheckDebugCamera(std::ostream& log);
 #ifdef USE_IMGUI
+    enum class Item { Terrain, Ball, SecondBall, Plane, Material, Sprites, Sprite, Particles,
+        ParticleGroup, Effect, Camera, DebugCamera, Light, Bgm, Sound, Blender, BlenderMesh };
+    Item selected_ = Item::Terrain;
+    std::size_t selectedIndex_ = 0;
+    bool preview_ = false;
+    EditorUsage usage_;
+    bool usageTest_ = false;
+    bool dragging_ = false;
+    Vector2 dragOffset_{};
+    struct SceneView {
+        float x = 0, y = 0, width = 1280, height = 720;
+    } sceneView_;
+    void DrawHierarchy();
+    void DrawInspector();
+    void EditSpriteInView();
+    void BindSceneView();
+    void DrawTransform(FKEngine::Transform& transform);
+    void DrawEffectSettings();
     void DrawParticleSettings();
+    void DrawParticleGroupSettings(std::size_t groupIndex);
     void DrawModelSettings();
+    void DrawSecondSphereSettings();
     void DrawLightingSettings();
-    void DrawSpriteSettings();
-    void DrawCameraSettings();
-    void DrawSoundSettings();
+    void DrawSpriteCollectionSettings();
+    void DrawSpriteSettings(std::size_t index);
+    void DrawCameraSettings(std::size_t index);
+    void DrawDebugCameraSettings();
+    void DrawSoundSettings(bool loop);
     void RefreshSoundFiles();
 #endif
 
@@ -63,6 +104,8 @@ private:
     std::ostream* log_ = nullptr;
     Sound alarm_;
     Sound bgm_;
+    bool spatialSeEnabled_ = false;
+    Sound::SpatialSeSettings spatialSeSettings_;
     HRESULT loadResult_ = S_OK;
     HRESULT bgmLoadResult_ = S_OK;
 #ifdef USE_IMGUI
@@ -94,19 +137,25 @@ private:
         "Resources/grass.png", "Resources/fence.png"
     };
     SpriteBase* spriteBase_ = nullptr;
+    WinApp* window_ = nullptr;
+    std::vector<uint32_t> importedTextures_;
+    std::string dropStatus_;
+    bool focusSprites_ = false;
     std::vector<std::unique_ptr<Sprite>> sprites_;
     std::unique_ptr<Sprite> deferredSmokeSprite_;
     bool showSprites_ = true;
 #ifdef USE_IMGUI
-    int selectedSprite_ = 0;
     int newSpriteTexture_ = 0;
     int spriteCreateCount_ = 1;
 #endif
 
-    enum ParticleGroup : std::size_t { kCircleParticles, kPlaneParticles };
+    enum ParticleGroupIndex : std::size_t { kCircleParticles, kPlaneParticles };
     ParticleSystem particleSystem_;
-#ifdef USE_IMGUI
-    int selectedParticleGroup_ = kCircleParticles;
+    SRVInformationManager* srvManager_ = nullptr;
+    Object3DBase::ShadowSettings shadows_;
+#ifdef FK_ENABLE_EFFEKSEER
+    EffekseerSceneEffect cosmicMist_;
+    Vector3 cosmicMistPosition_{0.0f, 0.5f, 0.0f};
 #endif
     bool useInstancing_ = true;
     uint32_t retiredTextureSrvForSmoke_ = UINT32_MAX;

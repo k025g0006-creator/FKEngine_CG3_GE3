@@ -11,7 +11,9 @@ class Input;
 class SceneManager;
 class SRVInformationManager;
 class SpriteBase;
+class WinApp;
 struct IXAudio2;
+struct IXAudio2MasteringVoice;
 enum class SceneId : std::uint32_t;
 
 struct SceneContext
@@ -20,10 +22,12 @@ struct SceneContext
     SRVInformationManager& srvManager;
     SpriteBase& spriteBase;
     IXAudio2* audio;
+    IXAudio2MasteringVoice* masterVoice;
     bool smokeTest;
     std::ostream& log;
     const std::filesystem::path& resourceDirectory;
     std::span<const std::wstring> arguments;
+    WinApp& window;
 };
 
 class BaseScene

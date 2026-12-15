@@ -22,6 +22,7 @@ bool Game::Initialize()
     if (!FPFramework::Initialize()) { return false; }
 
 #ifdef USE_IMGUI
+    InitializeEditorStyle();
     if (smokeTest) {
         const D3D12_DESCRIPTOR_HEAP_DESC heapDesc{
             D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 1, D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE, 0};
@@ -31,7 +32,9 @@ bool Game::Initialize()
         }
     }
 #endif
-    return StartScenes(std::make_unique<SceneFactory>(), SceneId::Title, smokeTest, std::move(sceneArguments));
+    const bool title = smokeTest || std::ranges::find(sceneArguments, L"--title") != sceneArguments.end();
+    return StartScenes(std::make_unique<SceneFactory>(), title ? SceneId::Title : SceneId::Gameplay,
+        smokeTest, std::move(sceneArguments));
 }
 
 void Game::Draw()

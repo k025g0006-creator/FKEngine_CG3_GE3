@@ -18,7 +18,7 @@
     <ClCompile Include="Source\CG3\Cg3DemoMain.cpp"><Filter>ソース ファイル</Filter></ClCompile>
     <ClCompile Include="Source\CG3\BlackHoleEffect.cpp"><Filter>ソース ファイル</Filter></ClCompile>
     <ClCompile Include="Source\CG3\DebugCamera.cpp"><Filter>ソース ファイル</Filter></ClCompile>
-    <ClCompile Include="Source\CG3\EffekseerSceneEffect.cpp"><Filter>ソース ファイル</Filter></ClCompile>
+    <ClCompile Include="Source\Engine\Graphics\EffekseerSceneEffect.cpp"><Filter>ソース ファイル</Filter></ClCompile>
     <ClCompile Include="Source\CG3\Matrix4x4.cpp"><Filter>ソース ファイル</Filter></ClCompile>
     <ClCompile Include="Source\CG3\ResourceObject.cpp"><Filter>ソース ファイル</Filter></ClCompile>
     <ClCompile Include="Source\CG3\Sound.cpp"><Filter>ソース ファイル</Filter></ClCompile>
@@ -27,7 +27,7 @@
   <ItemGroup>
     <ClInclude Include="Source\CG3\BlackHoleEffect.h"><Filter>ヘッダー ファイル</Filter></ClInclude>
     <ClInclude Include="Source\CG3\DebugCamera.h"><Filter>ヘッダー ファイル</Filter></ClInclude>
-    <ClInclude Include="Source\CG3\EffekseerSceneEffect.h"><Filter>ヘッダー ファイル</Filter></ClInclude>
+    <ClInclude Include="Source\Engine\Graphics\EffekseerSceneEffect.h"><Filter>ヘッダー ファイル</Filter></ClInclude>
     <ClInclude Include="Source\CG3\Matrix4x4.h"><Filter>ヘッダー ファイル</Filter></ClInclude>
     <ClInclude Include="Source\CG3\ResourceObject.h"><Filter>ヘッダー ファイル</Filter></ClInclude>
     <ClInclude Include="Source\CG3\Sound.h"><Filter>ヘッダー ファイル</Filter></ClInclude>

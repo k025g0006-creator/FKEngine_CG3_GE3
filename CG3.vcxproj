@@ -35,15 +35,13 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="Exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <Import Project="Config\BuildSettings.props" />
+  <Import Project="Config\Effekseer.props" />
   <PropertyGroup>
     <OutDir>$(FKEngineOutputRoot)Bin\$(Platform)\$(Configuration)\CG3\</OutDir>
     <LocalDebuggerWorkingDirectory>$(OutDir)</LocalDebuggerWorkingDirectory>
     <AssimpConfiguration Condition="'$(Configuration)' == 'Debug'">Debug</AssimpConfiguration>
     <AssimpConfiguration Condition="'$(Configuration)' != 'Debug'">Release</AssimpConfiguration>
     <AssimpSuffix Condition="'$(Configuration)' == 'Debug'">d</AssimpSuffix>
-    <EffekseerSdkDir Condition="'$(EffekseerSdkDir)' == ''">$(FKEngineRoot)x64\EffekseerSDK</EffekseerSdkDir>
-    <EffekseerLibSuffix Condition="'$(Configuration)' == 'Debug'">d</EffekseerLibSuffix>
-    <EnableEffekseer Condition="'$(EnableEffekseer)' == '' and Exists('$(EffekseerSdkDir)\lib\EffekseerRendererDX12$(EffekseerLibSuffix).lib')">true</EnableEffekseer>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
@@ -59,8 +57,8 @@
       <Optimization Condition="'$(Configuration)' == 'Development'">Disabled</Optimization>
       <FunctionLevelLinking Condition="'$(Configuration)' != 'Debug'">true</FunctionLevelLinking>
       <IntrinsicFunctions Condition="'$(Configuration)' != 'Debug'">true</IntrinsicFunctions>
-      <PreprocessorDefinitions>_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir)externals\assimp\include;$(ProjectDir)externals\DirectXTex;$(ProjectDir)externals\imgui;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_WINDOWS;USE_IMGUI;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir)externals\assimp\include;$(ProjectDir)externals\DirectXTex;$(ProjectDir)externals\imgui;$(ProjectDir)Source\Engine\Graphics;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -80,26 +78,11 @@
       <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
   </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)' != 'Development'">
-    <ClCompile>
-      <PreprocessorDefinitions>USE_IMGUI;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-    </ClCompile>
-  </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(EnableEffekseer)' == 'true'">
-    <ClCompile>
-      <AdditionalIncludeDirectories>$(EffekseerSdkDir)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>FK_ENABLE_EFFEKSEER;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-    </ClCompile>
-    <Link>
-      <AdditionalLibraryDirectories>$(EffekseerSdkDir)\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>Effekseer$(EffekseerLibSuffix).lib;EffekseerRendererDX12$(EffekseerLibSuffix).lib;EffekseerRendererLLGI$(EffekseerLibSuffix).lib;EffekseerRendererCommon$(EffekseerLibSuffix).lib;LLGI$(EffekseerLibSuffix).lib;%(AdditionalDependencies)</AdditionalDependencies>
-    </Link>
-  </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Source\CG3\Cg3DemoMain.cpp" />
     <ClCompile Include="Source\CG3\BlackHoleEffect.cpp" />
     <ClCompile Include="Source\CG3\DebugCamera.cpp" />
-    <ClCompile Include="Source\CG3\EffekseerSceneEffect.cpp" Condition="'$(EnableEffekseer)' == 'true'" />
+    <ClCompile Include="Source\Engine\Graphics\EffekseerSceneEffect.cpp" Condition="'$(EnableEffekseer)' == 'true'" />
     <ClCompile Include="Source\CG3\Matrix4x4.cpp" />
     <ClCompile Include="Source\CG3\ResourceObject.cpp" />
     <ClCompile Include="Source\CG3\Sound.cpp" />
@@ -108,7 +91,7 @@
   <ItemGroup>
     <ClInclude Include="Source\CG3\BlackHoleEffect.h" />
     <ClInclude Include="Source\CG3\DebugCamera.h" />
-    <ClInclude Include="Source\CG3\EffekseerSceneEffect.h" />
+    <ClInclude Include="Source\Engine\Graphics\EffekseerSceneEffect.h" />
     <ClInclude Include="Source\CG3\Matrix4x4.h" />
     <ClInclude Include="Source\CG3\ResourceObject.h" />
     <ClInclude Include="Source\CG3\Sound.h" />
@@ -133,7 +116,7 @@
     <ProjectReference Include="externals\DirectXTex\DirectXTex.vcxproj">
       <Project>{371b9fa9-4c90-4ac6-a123-aced756d6c77}</Project>
     </ProjectReference>
-    <ProjectReference Include="externals\imgui\imgui.vcxproj" Condition="'$(Configuration)' != 'Development'">
+    <ProjectReference Include="externals\imgui\imgui.vcxproj">
       <Project>{c84755b6-9685-49fa-b1b1-86376a8674a9}</Project>
     </ProjectReference>
   </ItemGroup>

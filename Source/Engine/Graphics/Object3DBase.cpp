@@ -4,6 +4,11 @@
 #include "DirectXBase.h"
 #include "TextureManager.h"
 #include "ViewCamera.h"
+#include "SRVInformationManager.h"
+#include "d3dx12.h"
+#include <DirectXMath.h>
+#include <cmath>
+#include <cstring>
 #include <array>
 #include <stdexcept>
 
@@ -123,6 +128,8 @@ void Object3DBase::Draw() const
     commands->SetGraphicsRootConstantBufferView(4, cameraResource_->GetGPUVirtualAddress());
     commands->SetGraphicsRootConstantBufferView(5, pointLightResource_->GetGPUVirtualAddress());
     commands->SetGraphicsRootConstantBufferView(6, spotLightResource_->GetGPUVirtualAddress());
+    // シャドウパスを使わないシーンでも、未使用のテーブルに有効なSRVを設定する。
+    if (!renderState_->descriptors) { TextureManager::GetInstance()->BindTexture(8, model_->GetTextureIndex()); }
     model_->Draw();
 }
 
@@ -138,7 +145,7 @@ void Object3DBase::CreateRootSignature()
 
 
 	// RootParameterの設定
-	D3D12_ROOT_PARAMETER rootParameters[7] = {};
+	D3D12_ROOT_PARAMETER rootParameters[9] = {};
 
 	// [0] CBV  PixelShaderで利用
 	rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
@@ -176,7 +183,22 @@ void Object3DBase::CreateRootSignature()
 	rootParameters[6].Descriptor.ShaderRegister = 4;
 
 	// StaticSamplerの設定
-	D3D12_STATIC_SAMPLER_DESC staticSamplers[1] = {};
+    rootParameters[7].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+    rootParameters[7].Constants = {5, 0, sizeof(RenderState::ShadowData) / sizeof(UINT)};
+    rootParameters[7].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+    D3D12_DESCRIPTOR_RANGE shadowRange = descriptorRange[0];
+    shadowRange.BaseShaderRegister = 1;
+    rootParameters[8].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    rootParameters[8].DescriptorTable = {1, &shadowRange};
+    rootParameters[8].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+	D3D12_STATIC_SAMPLER_DESC staticSamplers[2] = {};
+    auto& comparison = staticSamplers[1];
+    comparison.Filter = D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT;
+    comparison.AddressU = comparison.AddressV = comparison.AddressW = D3D12_TEXTURE_ADDRESS_MODE_BORDER;
+    comparison.BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE;
+    comparison.ComparisonFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+    comparison.ShaderRegister = 1;
+    comparison.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 	staticSamplers[0].Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;        // バイリニアフィルタ
 	staticSamplers[0].AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;      // リピート設定
 	staticSamplers[0].AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
@@ -298,6 +320,22 @@ void Object3DBase::CreateGraphicsPipelineState()
 		CheckObject3DResult(hr);
 	}
 
+    auto shadowVS = directXBase_->CompileShader(L"Resources/Shaders/Shadow.VS.hlsl", L"vs_6_0");
+    auto shadowPS = directXBase_->CompileShader(L"Resources/Shaders/Shadow.PS.hlsl", L"ps_6_0");
+    if (!shadowVS || !shadowPS) { throw std::runtime_error("Shadow shader compilation failed."); }
+    auto& depthPass = graphicsPipelineStateDesc;
+    depthPass.VS = {shadowVS->GetBufferPointer(), shadowVS->GetBufferSize()};
+    depthPass.PS = {shadowPS->GetBufferPointer(), shadowPS->GetBufferSize()};
+    depthPass.NumRenderTargets = 0;
+    depthPass.RTVFormats[0] = DXGI_FORMAT_UNKNOWN;
+    depthPass.BlendState = CreateBlendDesc(kBlendModeNone);
+    depthPass.DSVFormat = DXGI_FORMAT_D32_FLOAT;
+    depthPass.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
+    depthPass.RasterizerState.DepthClipEnable = TRUE;
+    depthPass.RasterizerState.SlopeScaledDepthBias = 1.5f;
+    depthPass.RasterizerState.DepthBiasClamp = 0.002f;
+    CheckObject3DResult(device->CreateGraphicsPipelineState(&depthPass, IID_PPV_ARGS(&renderState_->shadowPipeline)));
+
 }
 
 void Object3DBase::SetCommonRenderState(BlendMode blendMode) const
@@ -310,5 +348,78 @@ void Object3DBase::SetCommonRenderState(BlendMode blendMode) const
     auto* commandList = directXBase_->GetCommandList().Get();
     commandList->SetGraphicsRootSignature(renderState_->rootSignature.Get());
     commandList->SetPipelineState(renderState_->pipelineStates[blendMode].Get());
+    commandList->SetGraphicsRoot32BitConstants(7, sizeof(RenderState::ShadowData) / sizeof(UINT), &renderState_->shadowData, 0);
+    if (renderState_->descriptors) {
+        renderState_->descriptors->SetGraphicsRootDescriptorTable(8, renderState_->shadowIndex);
+    }
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+}
+
+Object3DBase::RenderState::~RenderState()
+{
+    if (descriptors) { descriptors->Free(descriptors->GetCPUDescriptorHandle(shadowIndex)); }
+}
+
+void Object3DBase::DrawShadowMap(SRVInformationManager& descriptors,
+    std::span<const Object3DBase* const> casters, const ShadowSettings& settings) const
+{
+    constexpr UINT resolution = 2048;
+    constexpr float extent = 16.0f;
+    auto& state = *renderState_;
+    if (!state.descriptors) {
+        const D3D12_DESCRIPTOR_HEAP_DESC heapDesc{D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1};
+        CheckObject3DResult(state.device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&state.shadowDsv)));
+        const CD3DX12_HEAP_PROPERTIES heap(D3D12_HEAP_TYPE_DEFAULT);
+        const auto desc = CD3DX12_RESOURCE_DESC::Tex2D(DXGI_FORMAT_R32_TYPELESS, resolution, resolution,
+            1, 1, 1, 0, D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL);
+        const CD3DX12_CLEAR_VALUE clear(DXGI_FORMAT_D32_FLOAT, 1.0f, 0);
+        CheckObject3DResult(state.device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
+            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, &clear, IID_PPV_ARGS(&state.shadowMap)));
+        D3D12_DEPTH_STENCIL_VIEW_DESC dsv{};
+        dsv.Format = DXGI_FORMAT_D32_FLOAT;
+        dsv.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
+        state.device->CreateDepthStencilView(state.shadowMap.Get(), &dsv, state.shadowDsv->GetCPUDescriptorHandleForHeapStart());
+        state.shadowIndex = descriptors.Allocate();
+        state.descriptors = &descriptors;
+        descriptors.CreateSRVForTexture2D(state.shadowIndex, state.shadowMap.Get(), DXGI_FORMAT_R32_FLOAT, 1);
+    }
+
+    auto& data = state.shadowData;
+    data.strength = 0.0f;
+    const auto& direction = directionalLight_.direction;
+    if (settings.strength <= 0 || directionalLight_.intensity <= 0 || Vector3::Length(direction) < 0.0001f) { return; }
+    using namespace DirectX;
+    const auto forward = XMVector3Normalize(XMVectorSet(direction.x, direction.y, direction.z, 0));
+    const auto up = std::abs(XMVectorGetY(forward)) > 0.99f ? g_XMIdentityR2.v : g_XMIdentityR1.v;
+    const auto view = XMMatrixLookToLH(XMVectorScale(forward, -32.0f), forward, up);
+    const auto projection = XMMatrixOrthographicLH(extent * 2, extent * 2, 0.1f, 64.0f);
+    XMFLOAT4X4 matrix;
+    XMStoreFloat4x4(&matrix, XMMatrixMultiply(view, projection));
+    std::memcpy(data.lightViewProjection.m, matrix.m, sizeof(matrix.m));
+    data.strength = settings.strength;
+    data.texelSize = 1.0f / resolution;
+    data.filterStep = settings.softness * data.texelSize;
+    data.filterSamples = settings.filter == ShadowSettings::Filter::High ? 9u :
+        settings.filter == ShadowSettings::Filter::Balanced ? 4u : 1u;
+    if (data.filterStep <= 0.0f) { data.filterSamples = 1; }
+
+    auto* commands = directXBase_->GetCommandList().Get();
+    D3D12_RESOURCE_BARRIER barrier = CD3DX12_RESOURCE_BARRIER::Transition(state.shadowMap.Get(),
+        D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE, D3D12_RESOURCE_STATE_DEPTH_WRITE);
+    commands->ResourceBarrier(1, &barrier);
+    const auto depth = state.shadowDsv->GetCPUDescriptorHandleForHeapStart();
+    commands->OMSetRenderTargets(0, nullptr, FALSE, &depth);
+    commands->ClearDepthStencilView(depth, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
+    const D3D12_VIEWPORT viewport{0, 0, resolution, resolution, 0, 1};
+    const D3D12_RECT rect{0, 0, resolution, resolution};
+    commands->RSSetViewports(1, &viewport);
+    commands->RSSetScissorRects(1, &rect);
+    commands->SetGraphicsRootSignature(state.rootSignature.Get());
+    commands->SetGraphicsRoot32BitConstants(7, sizeof(data) / sizeof(UINT), &data, 0);
+    commands->SetPipelineState(state.shadowPipeline.Get());
+    commands->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    for (const auto* caster : casters) { if (caster) { caster->Draw(); } }
+    std::swap(barrier.Transition.StateBefore, barrier.Transition.StateAfter);
+    commands->ResourceBarrier(1, &barrier);
+    directXBase_->BindMainRenderTargets();
 }

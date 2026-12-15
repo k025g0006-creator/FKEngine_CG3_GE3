@@ -211,7 +211,7 @@ bool DirectXBase::Initialize(HWND hwnd, UINT width, UINT height)
 	rtvDescriptorSize_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 
 	D3D12_RENDER_TARGET_VIEW_DESC rtvDesc{};
-	rtvDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+	rtvDesc.Format = kRenderTargetFormat;
 	rtvDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
 	D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = rtvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
 	for (UINT i = 0; i < kBackBufferCount; ++i)
@@ -236,13 +236,13 @@ bool DirectXBase::Initialize(HWND hwnd, UINT width, UINT height)
 	depthResourceDesc.Height = height;
 	depthResourceDesc.DepthOrArraySize = 1;
 	depthResourceDesc.MipLevels = 1;
-	depthResourceDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	depthResourceDesc.Format = kDepthStencilFormat;
 	depthResourceDesc.SampleDesc.Count = 1;
 	depthResourceDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
 	D3D12_HEAP_PROPERTIES depthHeapProperties{};
 	depthHeapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
 	D3D12_CLEAR_VALUE depthClearValue{};
-	depthClearValue.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	depthClearValue.Format = kDepthStencilFormat;
 	depthClearValue.DepthStencil.Depth = 1.0f;
 	hr = device_->CreateCommittedResource(
 		&depthHeapProperties,
@@ -254,7 +254,7 @@ bool DirectXBase::Initialize(HWND hwnd, UINT width, UINT height)
 	if (FAILED(hr)) return false;
 
 	D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
-	dsvDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	dsvDesc.Format = kDepthStencilFormat;
 	dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
 	dsvHandle_ = dsvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
 	device_->CreateDepthStencilView(depthStencilResource_.Get(), &dsvDesc, dsvHandle_);
@@ -335,6 +335,11 @@ void DirectXBase::PreDraw(const float clearColor[4])
 
 	commandList_->ClearDepthStencilView(dsvHandle_, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 	commandList_->ClearRenderTargetView(rtvHandles_[currentBackBufferIndex_], clearColor, 0, nullptr);
+	BindMainRenderTargets();
+}
+
+void DirectXBase::BindMainRenderTargets()
+{
 	commandList_->OMSetRenderTargets(1, &rtvHandles_[currentBackBufferIndex_], false, &dsvHandle_);
 	commandList_->RSSetViewports(1, &viewport_);
 	commandList_->RSSetScissorRects(1, &scissorRect_);

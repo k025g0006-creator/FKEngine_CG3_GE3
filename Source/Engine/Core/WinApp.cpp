@@ -1,6 +1,8 @@
 #include "WinApp.h"
 
 #include <mmsystem.h>
+#include <shellapi.h>
+#pragma comment(lib, "shell32.lib")
 
 #pragma comment(lib, "winmm.lib")
 
@@ -19,6 +21,27 @@ LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM l
 
 	switch (msg)
 	{
+	case WM_DROPFILES:
+	{
+		auto drop = reinterpret_cast<HDROP>(wparam);
+		auto* window = reinterpret_cast<WinApp*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+		POINT point{};
+		RECT client{};
+		if (window && window->acceptsDrops_ && DragQueryPoint(drop, &point) &&
+			GetClientRect(hwnd, &client) && client.right > 0 && client.bottom > 0) {
+			const auto count = DragQueryFileW(drop, UINT_MAX, nullptr, 0);
+			for (UINT i = 0; i < count && window->droppedFiles_.size() < 256; ++i) {
+				const UINT length = DragQueryFileW(drop, i, nullptr, 0);
+				std::wstring path(length + 1, L'\0');
+				if (!DragQueryFileW(drop, i, path.data(), length + 1)) { continue; }
+				path.resize(length);
+				window->droppedFiles_.push_back({std::move(path),
+					float(point.x) * kClientWidth / client.right, float(point.y) * kClientHeight / client.bottom});
+			}
+		}
+		DragFinish(drop);
+		return 0;
+	}
 	case WM_DESTROY:
 		PostQuitMessage(0);
 		return 0;
@@ -27,7 +50,7 @@ LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM l
 	return DefWindowProc(hwnd, msg, wparam, lparam);
 }
 
-void WinApp::Initialize()
+void WinApp::Initialize(const wchar_t* title)
 {
 	// FPS待機のsleep精度を上げるため、タイマー分解能を1msにする
 	timerPeriodRaised_ = timeBeginPeriod(1) == TIMERR_NOERROR;
@@ -44,7 +67,7 @@ void WinApp::Initialize()
 
 	hwnd_ = CreateWindow(
 		wc_.lpszClassName,
-		L"CG2-01",
+		title,
 		WS_OVERLAPPEDWINDOW,
 		CW_USEDEFAULT,
 		CW_USEDEFAULT,
@@ -55,7 +78,15 @@ void WinApp::Initialize()
 		wc_.hInstance,
 		nullptr);
 
+	SetWindowLongPtrW(hwnd_, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
 	ShowWindow(hwnd_, SW_SHOW);
+}
+
+void WinApp::AcceptFileDrops(bool enabled)
+{
+	acceptsDrops_ = enabled;
+	DragAcceptFiles(hwnd_, enabled);
+	if (!enabled) { droppedFiles_.clear(); }
 }
 
 void WinApp::Finalize()

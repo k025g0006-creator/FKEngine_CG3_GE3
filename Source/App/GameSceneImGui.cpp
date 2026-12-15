@@ -11,7 +11,47 @@
 namespace
 {
 const char* const kBlendModeNames[] = { "なし", "通常", "加算", "減算", "乗算", "スクリーン" };
+const char* const kSpriteTextureNames[] = { "UVチェッカー", "モンスターボール画像", "円形画像", "草", "フェンス", "画像なし" };
 
+}
+
+void GameScene::DrawTransform(FKEngine::Transform& transform)
+{
+    ImGui::SeparatorText("トランスフォーム");
+    auto axes = [](const char* label, Vector3& value, float speed, bool angle, bool scale) {
+        ImGui::PushID(label);
+        ImGui::TextDisabled("%s", label);
+        const float width = (ImGui::GetContentRegionAvail().x - 2 * ImGui::GetStyle().ItemSpacing.x) / 3;
+        constexpr ImU32 colors[] = {IM_COL32(234, 54, 65, 255), IM_COL32(36, 178, 104, 255), IM_COL32(40, 107, 255, 255)};
+        float* fields[] = {&value.x, &value.y, &value.z};
+        for (int i = 0; i < 3; ++i) {
+            if (i) { ImGui::SameLine(); }
+            ImGui::PushID(i);
+            ImGui::SetNextItemWidth(std::max(1.0f, width));
+            const auto pos = ImGui::GetCursorScreenPos();
+            if (angle) {
+                ImGui::SliderAngle("##value", fields[i], -360, 360, "%.1f°");
+            } else {
+                ImGui::DragFloat("##value", fields[i], speed, scale ? 0.01f : 0.0f, scale ? 10.0f : 0.0f, "%.2f");
+            }
+            auto* draw = ImGui::GetWindowDrawList();
+            draw->AddText({pos.x + 6, pos.y + ImGui::GetStyle().FramePadding.y}, colors[i],
+                i == 0 ? "X" : i == 1 ? "Y" : "Z");
+            ImGui::PopID();
+        }
+        ImGui::PopID();
+    };
+    axes("位置", transform.translate, 0.05f, false, false);
+    axes("回転", transform.rotate, 0, true, false);
+    axes("スケール", transform.scale, 0.01f, false, true);
+    float uniformScale = transform.scale.x;
+    if (ImGui::DragFloat("全体の大きさ", &uniformScale, 0.01f, 0.01f, 10.0f)) {
+        transform.scale = { uniformScale, uniformScale, uniformScale };
+    }
+}
+
+namespace
+{
 std::vector<std::filesystem::path> FindSoundFiles(const std::filesystem::path& directory)
 {
     std::vector<std::filesystem::path> files;
@@ -36,10 +76,9 @@ std::vector<std::filesystem::path> FindSoundFiles(const std::filesystem::path& d
 
 void DrawSoundControls(const char* label, Sound& sound, IXAudio2* audio,
     const std::vector<std::filesystem::path>& files, const std::filesystem::path& directory,
-    std::filesystem::path& selected, std::filesystem::path& loaded, bool loop, std::string& status)
+    std::filesystem::path& selected, std::filesystem::path& loaded, bool loop, std::string& status, const auto& play)
 {
     ImGui::PushID(label);
-    ImGui::SeparatorText(label);
     const auto preview = selected.filename().u8string();
     if (ImGui::BeginCombo("音源", selected.empty() ? "音源を選択" : reinterpret_cast<const char*>(preview.c_str())))
     {
@@ -72,7 +111,7 @@ void DrawSoundControls(const char* label, Sound& sound, IXAudio2* audio,
         }
         if (SUCCEEDED(result))
         { 
-            result = loop ? sound.PlayBgm(audio) : sound.PlaySe(audio);
+            result = play();
         }
         if (result == S_FALSE)
         {
@@ -96,27 +135,20 @@ void DrawSoundControls(const char* label, Sound& sound, IXAudio2* audio,
 }
 }
 
-void GameScene::DrawSettings()
+void GameScene::DrawEffectSettings()
 {
-    ImGui::Begin("設定");
-    ImGui::ColorEdit4("色", colorArray_);
-    ImGui::Combo("オブジェクトの合成方法", &currentBlendMode_, kBlendModeNames, IM_ARRAYSIZE(kBlendModeNames));
-    ImGui::Combo("パーティクルの合成方法", &particleSystem_.GetSettings().blendMode, kBlendModeNames, IM_ARRAYSIZE(kBlendModeNames));
-    ImGui::Checkbox("モンスターボール用テクスチャ", &useMonsterBall_);
-    DrawParticleSettings();
-    DrawModelSettings();
-    DrawLightingSettings();
-    DrawSpriteSettings();
-    auto& transform = sphereObject_.GetTransform();
-    ImGui::Separator();
-    ImGui::Text("モデルの変形");
-
-    ImGui::SliderAngle("X軸回転", &transform.rotate.x);
-    ImGui::SliderAngle("Y軸回転", &transform.rotate.y);
-    ImGui::SliderAngle("Z軸回転", &transform.rotate.z);
-    DrawCameraSettings();
-    ImGui::End();
-    DrawSoundSettings();
+#ifdef FK_ENABLE_EFFEKSEER
+    if (cosmicMist_.IsReady()) {
+        ImGui::DragFloat3("再生位置", &cosmicMistPosition_.x, 0.05f);
+        if (ImGui::Button("再生（F3）")) {
+            cosmicMist_.Play(cosmicMistPosition_.x, cosmicMistPosition_.y, cosmicMistPosition_.z);
+        }
+    } else {
+        ImGui::TextWrapped("エフェクトを読み込めませんでした。");
+    }
+#else
+    ImGui::TextWrapped("Effekseer SDKを有効にしてビルドすると再生できます。");
+#endif
 }
 
 void GameScene::RefreshSoundFiles()
@@ -124,29 +156,51 @@ void GameScene::RefreshSoundFiles()
     soundFiles_ = FindSoundFiles(soundDirectory_);
 }
 
-void GameScene::DrawSoundSettings()
+void GameScene::DrawSoundSettings(bool loop)
 {
-    ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x - 16.0f, 16.0f),
-        ImGuiCond_FirstUseEver, ImVec2(1.0f, 0.0f));
-    if (ImGui::Begin("サウンド", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-        if (ImGui::Button("音源一覧を更新")) { RefreshSoundFiles(); }
+    if (ImGui::Button("音源一覧を更新")) { RefreshSoundFiles(); }
+    if (loop) {
         DrawSoundControls("BGM", bgm_, audio_, soundFiles_, soundDirectory_,
-            selectedBgm_, loadedBgm_, true, bgmStatus_);
-        DrawSoundControls("SE", alarm_, audio_, soundFiles_, soundDirectory_,
-            selectedSe_, loadedSe_, false, seStatus_);
+            selectedBgm_, loadedBgm_, true, bgmStatus_, [this] { return bgm_.PlayBgm(audio_); });
+    } else {
+        ImGui::SeparatorText("立体音響");
+        if (alarm_.CanSpatializeSe()) {
+            if (ImGui::Checkbox("3D効果音を使う", &spatialSeEnabled_) && !spatialSeEnabled_) {
+                if (FAILED(alarm_.SetSeSpatialization(std::nullopt))) {
+                    spatialSeEnabled_ = true;
+                    seStatus_ = "通常の出力に切り替えられませんでした";
+                }
+            }
+            if (spatialSeEnabled_) {
+                ImGui::TextUnformatted("聞き手：使用中のカメラ");
+                ImGui::DragFloat3("音源の位置", &spatialSeSettings_.emitterPosition.x, 0.1f);
+                ImGui::DragFloat("減衰が始まる距離", &spatialSeSettings_.fullVolumeDistance, 0.1f,
+                    0.1f, 1000.0f, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+            }
+        } else {
+            ImGui::TextWrapped("現在の音声出力では3D効果音を利用できません。");
+        }
+        DrawSoundControls("効果音", alarm_, audio_, soundFiles_, soundDirectory_,
+            selectedSe_, loadedSe_, false, seStatus_, [this] { return PlaySe(); });
     }
-    ImGui::End();
 }
 
 void GameScene::DrawParticleSettings()
 {
     auto& settings = particleSystem_.GetSettings();
-    ImGui::SeparatorText("パーティクル");
+    ImGui::Combo("合成方法", &settings.blendMode, kBlendModeNames, IM_ARRAYSIZE(kBlendModeNames));
     ImGui::Checkbox("ビルボード表示", &settings.useBillboard);
     ImGui::Checkbox("更新する", &settings.updateParticles);
-    const char* groupNames[] = {"円 (circle.png)", "Plane のテクスチャ"};
-    ImGui::Combo("パーティクルグループ", &selectedParticleGroup_, groupNames, IM_ARRAYSIZE(groupNames));
-    const auto groupIndex = static_cast<std::size_t>(selectedParticleGroup_);
+    ImGui::Checkbox("パーティクルのインスタンシング", &useInstancing_);
+    ImGui::SeparatorText("加速度フィールド");
+    ImGui::Checkbox("加速度フィールドを使う", &settings.useAccelerationField);
+    ImGui::DragFloat3("加速度", &settings.acceleration.x, 0.1f);
+    ImGui::DragFloat3("影響範囲 最小", &settings.accelerationArea.min.x, 0.05f);
+    ImGui::DragFloat3("影響範囲 最大", &settings.accelerationArea.max.x, 0.05f);
+}
+
+void GameScene::DrawParticleGroupSettings(std::size_t groupIndex)
+{
     auto& group = particleSystem_.GetGroupSettings(groupIndex);
     ImGui::Image(particleSystem_.GetTextureHandle(groupIndex).ptr, ImVec2(64.0f, 64.0f));
     ImGui::DragFloat3("発生位置", &group.position.x, 0.05f, -100.0f, 100.0f);
@@ -158,35 +212,23 @@ void GameScene::DrawParticleSettings()
     }
     if (ImGui::Button("パーティクルを追加")) { particleSystem_.Emit(groupIndex); }
     ImGui::Text("表示中: %u / %u", particleSystem_.GetInstanceCount(groupIndex), ParticleSystem::kMaxParticlesPerGroup);
-    ImGui::Text("加速度フィールド");
-    ImGui::Checkbox("加速度フィールドを使う", &settings.useAccelerationField);
-    ImGui::DragFloat3("加速度", &settings.acceleration.x, 0.1f);
-    ImGui::DragFloat3("影響範囲 最小", &settings.accelerationArea.min.x, 0.05f);
-    ImGui::DragFloat3("影響範囲 最大", &settings.accelerationArea.max.x, 0.05f);
-    ImGui::Checkbox("パーティクルのインスタンシング", &useInstancing_);
 }
 
 void GameScene::DrawModelSettings()
 {
-    auto& transform = sphereObject_.GetTransform();
-    ImGui::Separator();
-    ImGui::Text("モンスターボール");
-    ImGui::Checkbox("表示する", &showBall_);
+    ImGui::ColorEdit4("色", colorArray_);
+    ImGui::Combo("合成方法", &currentBlendMode_, kBlendModeNames, IM_ARRAYSIZE(kBlendModeNames));
+    ImGui::Checkbox("モンスターボールを表示", &showBall_);
+}
+
+void GameScene::DrawSecondSphereSettings()
+{
     const char* modelChoices[] = { "球（共有モデル）", "plane.obj", "terrain.obj" };
     int selectedModel = secondSphere_.GetModel() == planeModel_ ? 1 : secondSphere_.GetModel() == terrainModel_ ? 2 : 0;
-    if (ImGui::Combo("2体目のモデル", &selectedModel, modelChoices, IM_ARRAYSIZE(modelChoices))) {
+    if (ImGui::Combo("モデル", &selectedModel, modelChoices, IM_ARRAYSIZE(modelChoices))) {
         if (selectedModel == 0) { secondSphere_.SetModel(&sphereAppearance_); }
         else { secondSphere_.SetModel(selectedModel == 1 ? "plane.obj" : "terrain.obj"); }
     }
-    ImGui::DragFloat3("位置", &transform.translate.x, 0.05f);
-    // 全成分を同じ値でスケールする（X,Y,Zが同じ値になる）
-    float uniformScale = transform.scale.x;
-    if (ImGui::DragFloat("全体の大きさ", &uniformScale, 0.01f, 0.01f, 10.0f))
-    {
-        transform.scale = { uniformScale, uniformScale, uniformScale };
-    }
-    ImGui::DragFloat3("各軸の大きさ", &transform.scale.x, 0.01f, 0.01f, 10.0f);
-
 }
 
 void GameScene::DrawLightingSettings()
@@ -195,8 +237,6 @@ void GameScene::DrawLightingSettings()
     auto* directionalLightData = &sphereObject_.GetDirectionalLight();
     auto* pointLightData = &sphereObject_.GetPointLight();
     auto* spotLightData = &sphereObject_.GetSpotLight();
-    ImGui::Separator();
-    ImGui::Text("ライティング設定");
 
     bool enableLighting = (materialData->enableLighting != 0);
     if (ImGui::Checkbox("ライティングを有効にする", &enableLighting))
@@ -215,6 +255,16 @@ void GameScene::DrawLightingSettings()
     // 鏡面反射色（ハイライトの色）と、ライトの色
     ImGui::ColorEdit3("鏡面反射の色", &materialData->specularColor.x);
     ImGui::ColorEdit3("平行光の色", &directionalLightData->color.x);
+    using ShadowFilter = Object3DBase::ShadowSettings::Filter;
+    int filter = static_cast<int>(shadows_.filter);
+    const char* filters[] = {"軽量 (1回)", "バランス (4回)", "高品質 (9回)"};
+    if (ImGui::Combo("影の品質", &filter, filters, IM_ARRAYSIZE(filters))) {
+        shadows_.filter = static_cast<ShadowFilter>(filter);
+    }
+    ImGui::SliderFloat("影の濃さ", &shadows_.strength, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::BeginDisabled(shadows_.filter == ShadowFilter::Fast);
+    ImGui::SliderFloat("影の柔らかさ", &shadows_.softness, 0.0f, 2.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::EndDisabled();
     ImGui::Separator();
     ImGui::Text("ポイントライト");
     ImGui::ColorEdit3("ポイントライトの色", &pointLightData->color.x);
@@ -269,15 +319,12 @@ void GameScene::DrawLightingSettings()
     ImGui::SliderFloat("平行光の明るさ", &directionalLightData->intensity, 0.0f, 3.0f);
 }
 
-void GameScene::DrawSpriteSettings()
+void GameScene::DrawSpriteCollectionSettings()
 {
-    ImGui::Separator();
-    ImGui::Text("スプライト");
     ImGui::Checkbox("スプライトを表示", &showSprites_);
-    const char* spriteTextureNames[] = { "UVチェッカー", "モンスターボール画像", "円形画像", "草", "フェンス", "画像なし" };
     ImGui::Text("読み込み済み画像：%d（同じ画像は共有）", int(textureManager_->GetTextureCount()));
     ImGui::Text("生成数：%d / %d", int(sprites_.size()), int(kMaxSpriteCount));
-    ImGui::Combo("追加する画像", &newSpriteTexture_, spriteTextureNames, IM_ARRAYSIZE(spriteTextureNames));
+    ImGui::Combo("追加する画像", &newSpriteTexture_, kSpriteTextureNames, IM_ARRAYSIZE(kSpriteTextureNames));
     ImGui::SliderInt("一度に生成する枚数", &spriteCreateCount_, 1, 20);
     ImGui::BeginDisabled(sprites_.size() >= kMaxSpriteCount);
     if (ImGui::Button("スプライトを追加")) {
@@ -287,143 +334,129 @@ void GameScene::DrawSpriteSettings()
                 { 16.0f + float(number % 6) * 144.0f, 16.0f + float((number / 6) % 4) * 144.0f },
                 { 128.0f, 128.0f });
         }
-        selectedSprite_ = int(sprites_.size()) - 1;
-    }
-    ImGui::EndDisabled();
-    if (!sprites_.empty()) {
-        selectedSprite_ = std::clamp(selectedSprite_, 0, int(sprites_.size()) - 1);
-    } else {
-        selectedSprite_ = -1;
-    }
-    std::string spritePreview = selectedSprite_ < 0 ? "スプライトなし" : std::format("スプライト {}", selectedSprite_ + 1);
-    if (ImGui::BeginCombo("操作するスプライト", spritePreview.c_str())) {
-        for (int index = 0; index < int(sprites_.size()); ++index) {
-            const std::string name = std::format("スプライト {}", index + 1);
-            if (ImGui::Selectable(name.c_str(), selectedSprite_ == index)) {
-                selectedSprite_ = index;
-            }
-            if (selectedSprite_ == index) { ImGui::SetItemDefaultFocus(); }
-        }
-        ImGui::EndCombo();
-    }
-    ImGui::BeginDisabled(sprites_.empty() || sprites_.size() >= kMaxSpriteCount);
-    if (ImGui::Button("選択したスプライトを複製")) {
-        DuplicateSprite(size_t(selectedSprite_));
-        selectedSprite_ = int(sprites_.size()) - 1;
     }
     ImGui::EndDisabled();
     ImGui::BeginDisabled(sprites_.empty());
-    if (ImGui::Button("選択したスプライトを削除")) {
-        // 前フレームのGPU処理はDirectXBase::PostDrawで完了待ち済み。
-        sprites_.erase(sprites_.begin() + selectedSprite_);
-        selectedSprite_ = sprites_.empty() ? -1 : std::clamp(selectedSprite_, 0, int(sprites_.size()) - 1);
-    }
-    ImGui::SameLine();
     if (ImGui::Button("すべてのスプライトを削除")) {
         sprites_.clear();
-        selectedSprite_ = -1;
+        ReleaseUnusedImages();
+        dropStatus_.clear();
     }
     ImGui::EndDisabled();
-    if (selectedSprite_ >= 0) {
-        Sprite& editedSprite = *sprites_[selectedSprite_];
-        int currentTexture = editedSprite.HasTexture() ? 0 : int(spriteTextures.size());
-        for (int index = 0; index < int(spriteTextures.size()); ++index) {
-            if (editedSprite.GetTextureFilePath() == spriteTextures[index]) { currentTexture = index; break; }
-        }
-        if (ImGui::Combo("選択中の画像", &currentTexture, spriteTextureNames, IM_ARRAYSIZE(spriteTextureNames))) {
-            if (currentTexture == int(spriteTextures.size())) { editedSprite.SetTextureIndex(UINT32_MAX); }
-            else { editedSprite.SetTexture(spriteTextures[currentTexture]); }
-        }
-        if (editedSprite.HasTexture()) {
-            const auto& imageMetadata = textureManager_->GetMetadata(editedSprite.GetTextureIndex());
-            ImGui::Text("元画像：%d x %d", int(imageMetadata.width), int(imageMetadata.height));
-            if (ImGui::Button("元画像サイズに合わせる")) {
-                editedSprite.SetSize({ float(imageMetadata.width), float(imageMetadata.height) });
-            }
-        } else {
-            ImGui::Text("画像未指定：上の欄で画像を設定すると描画されます。");
-        }
-        Vector2 spritePosition = editedSprite.GetPosition();
-        if (ImGui::DragFloat2("画像の位置", &spritePosition.x, 1.0f)) {
-            editedSprite.SetPosition(spritePosition);
-        }
-        Vector2 spriteSize = editedSprite.GetSize();
-        if (ImGui::DragFloat2("画像のサイズ", &spriteSize.x, 1.0f, 1.0f, 2048.0f)) {
-            editedSprite.SetSize(spriteSize);
-        }
-        float spriteRotation = editedSprite.GetRotation();
-        if (ImGui::SliderAngle("画像の回転", &spriteRotation)) {
-            editedSprite.SetRotation(spriteRotation);
-        }
-        auto spriteColor = editedSprite.GetColor();
-        if (ImGui::ColorEdit4("画像の色・透明度", spriteColor.data())) {
-            editedSprite.SetColor(spriteColor);
-        }
-        Vector2 spriteAnchor = editedSprite.GetAnchorPoint();
-        if (ImGui::SliderFloat2("画像の基準点", &spriteAnchor.x, 0.0f, 1.0f)) {
-            editedSprite.SetAnchorPoint(spriteAnchor);
-        }
-        bool flipX = editedSprite.GetFlipX();
-        if (ImGui::Checkbox("左右反転", &flipX)) { editedSprite.SetFlipX(flipX); }
-        ImGui::SameLine();
-        bool flipY = editedSprite.GetFlipY();
-        if (ImGui::Checkbox("上下反転", &flipY)) { editedSprite.SetFlipY(flipY); }
-        if (ImGui::Button("左上を基準にする")) { editedSprite.SetAnchorPoint({ 0.0f, 0.0f }); }
-        ImGui::SameLine();
-        if (ImGui::Button("中央を基準にする")) { editedSprite.SetAnchorPoint({ 0.5f, 0.5f }); }
-        ImGui::SameLine();
-        if (ImGui::Button("右下を基準にする")) { editedSprite.SetAnchorPoint({ 1.0f, 1.0f }); }
-        ImGui::Text("反転と回転は基準点を中心に行います。");
-        ImGui::Separator();
-        ImGui::Text("テクスチャの切り出し（元画像のピクセル単位）");
-        ImGui::BeginDisabled(!editedSprite.HasTexture());
-        Vector2 cropLeftTop = editedSprite.GetTextureLeftTop();
-        if (ImGui::DragFloat2("切り出し左上(px)", &cropLeftTop.x, 1.0f)) {
-            editedSprite.SetTextureLeftTop(cropLeftTop);
-        }
-        Vector2 cropSize = editedSprite.GetTextureSize();
-        if (ImGui::DragFloat2("切り出しサイズ(px)", &cropSize.x, 1.0f)) {
-            editedSprite.SetTextureSize(cropSize);
-        }
-        if (ImGui::Button("画像全体を使う")) { editedSprite.ResetTextureRegion(); }
-        ImGui::SameLine();
-        if (ImGui::Button("切り出しサイズで表示")) { editedSprite.SetSize(editedSprite.GetTextureSize()); }
-        ImGui::EndDisabled();
-        ImGui::Text("切り出し範囲は元画像の内側に制限されます。");
-        ImGui::Separator();
-        ImGui::Text("詳細UV変形");
-        Vector2 uvPosition = editedSprite.GetUVPosition();
-        if (ImGui::DragFloat2("UVオフセット", &uvPosition.x, 0.01f)) {
-            editedSprite.SetUVPosition(uvPosition);
-        }
-        Vector2 uvScale = editedSprite.GetUVScale();
-        if (ImGui::DragFloat2("UV倍率", &uvScale.x, 0.01f)) {
-            editedSprite.SetUVScale(uvScale);
-        }
-        float uvRotation = editedSprite.GetUVRotation();
-        if (ImGui::SliderAngle("UV回転", &uvRotation)) {
-            editedSprite.SetUVRotation(uvRotation);
-        }
-
-    } else {
-        ImGui::Text("上のボタンからスプライトを追加できます。");
-    }
 }
 
-void GameScene::DrawCameraSettings()
+void GameScene::DrawSpriteSettings(std::size_t index)
 {
-    ImGui::Separator();
-    ImGui::Text("カメラ設定（F2で切り替え）");
-    if (ImGui::BeginCombo("使用するカメラ", cameras_.GetName(cameras_.GetActiveIndex()).c_str())) {
-        for (std::size_t index = 0; index < cameras_.GetCameraCount(); ++index) {
-            if (ImGui::Selectable(cameras_.GetName(index).c_str(), index == cameras_.GetActiveIndex())) {
-                cameras_.SetActiveCamera(index);
-                isDebugCameraActive_ = false;
+    ImGui::BeginDisabled(sprites_.size() >= kMaxSpriteCount);
+    if (ImGui::Button("複製")) {
+        DuplicateSprite(index);
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button("削除")) {
+        // 前フレームのGPU処理はDirectXBase::PostDrawで完了待ち済み。
+        sprites_.erase(sprites_.begin() + static_cast<std::ptrdiff_t>(index));
+        ReleaseUnusedImages();
+        dropStatus_.clear();
+        return;
+    }
+    Sprite& editedSprite = *sprites_[index];
+    int currentTexture = editedSprite.HasTexture() ? -1 : int(spriteTextures.size());
+    for (int textureIndex = 0; textureIndex < int(spriteTextures.size()); ++textureIndex) {
+        if (editedSprite.GetTextureFilePath() == spriteTextures[textureIndex]) { currentTexture = textureIndex; break; }
+    }
+    if (ImGui::BeginCombo("画像", currentTexture < 0 ? "取り込み画像" : kSpriteTextureNames[currentTexture])) {
+        for (int i = 0; i < IM_ARRAYSIZE(kSpriteTextureNames); ++i) {
+            if (ImGui::Selectable(kSpriteTextureNames[i], currentTexture == i)) {
+                if (i == int(spriteTextures.size())) { editedSprite.SetTextureIndex(UINT32_MAX); }
+                else { editedSprite.SetTexture(spriteTextures[i]); }
+                ReleaseUnusedImages();
             }
         }
         ImGui::EndCombo();
     }
-    auto& editableCamera = cameras_.GetActiveCamera();
+    if (editedSprite.HasTexture()) {
+        const auto& imageMetadata = textureManager_->GetMetadata(editedSprite.GetTextureIndex());
+        ImGui::Text("元画像：%d x %d", int(imageMetadata.width), int(imageMetadata.height));
+        if (ImGui::Button("元画像サイズに合わせる")) {
+            editedSprite.SetSize({ float(imageMetadata.width), float(imageMetadata.height) });
+        }
+    } else {
+        ImGui::Text("画像未指定：上の欄で画像を設定すると描画されます。");
+    }
+    Vector2 spritePosition = editedSprite.GetPosition();
+    if (ImGui::DragFloat2("画像の位置", &spritePosition.x, 1.0f)) {
+        editedSprite.SetPosition(spritePosition);
+    }
+    Vector2 spriteSize = editedSprite.GetSize();
+    if (ImGui::DragFloat2("画像のサイズ", &spriteSize.x, 1.0f, 1.0f, 2048.0f)) {
+        editedSprite.SetSize(spriteSize);
+    }
+    float spriteRotation = editedSprite.GetRotation();
+    if (ImGui::SliderAngle("画像の回転", &spriteRotation)) {
+        editedSprite.SetRotation(spriteRotation);
+    }
+    auto spriteColor = editedSprite.GetColor();
+    if (ImGui::ColorEdit4("画像の色・透明度", spriteColor.data())) {
+        editedSprite.SetColor(spriteColor);
+    }
+    Vector2 spriteAnchor = editedSprite.GetAnchorPoint();
+    if (ImGui::SliderFloat2("画像の基準点", &spriteAnchor.x, 0.0f, 1.0f)) {
+        editedSprite.SetAnchorPoint(spriteAnchor);
+    }
+    bool flipX = editedSprite.GetFlipX();
+    if (ImGui::Checkbox("左右反転", &flipX)) { editedSprite.SetFlipX(flipX); }
+    ImGui::SameLine();
+    bool flipY = editedSprite.GetFlipY();
+    if (ImGui::Checkbox("上下反転", &flipY)) { editedSprite.SetFlipY(flipY); }
+    if (ImGui::Button("左上を基準にする")) { editedSprite.SetAnchorPoint({ 0.0f, 0.0f }); }
+    ImGui::SameLine();
+    if (ImGui::Button("中央を基準にする")) { editedSprite.SetAnchorPoint({ 0.5f, 0.5f }); }
+    ImGui::SameLine();
+    if (ImGui::Button("右下を基準にする")) { editedSprite.SetAnchorPoint({ 1.0f, 1.0f }); }
+    ImGui::Text("反転と回転は基準点を中心に行います。");
+    ImGui::Separator();
+    ImGui::Text("テクスチャの切り出し（元画像のピクセル単位）");
+    ImGui::BeginDisabled(!editedSprite.HasTexture());
+    Vector2 cropLeftTop = editedSprite.GetTextureLeftTop();
+    if (ImGui::DragFloat2("切り出し左上(px)", &cropLeftTop.x, 1.0f)) {
+        editedSprite.SetTextureLeftTop(cropLeftTop);
+    }
+    Vector2 cropSize = editedSprite.GetTextureSize();
+    if (ImGui::DragFloat2("切り出しサイズ(px)", &cropSize.x, 1.0f)) {
+        editedSprite.SetTextureSize(cropSize);
+    }
+    if (ImGui::Button("画像全体を使う")) { editedSprite.ResetTextureRegion(); }
+    ImGui::SameLine();
+    if (ImGui::Button("切り出しサイズで表示")) { editedSprite.SetSize(editedSprite.GetTextureSize()); }
+    ImGui::EndDisabled();
+    ImGui::Text("切り出し範囲は元画像の内側に制限されます。");
+    ImGui::Separator();
+    ImGui::Text("詳細UV変形");
+    Vector2 uvPosition = editedSprite.GetUVPosition();
+    if (ImGui::DragFloat2("UVオフセット", &uvPosition.x, 0.01f)) {
+        editedSprite.SetUVPosition(uvPosition);
+    }
+    Vector2 uvScale = editedSprite.GetUVScale();
+    if (ImGui::DragFloat2("UV倍率", &uvScale.x, 0.01f)) {
+        editedSprite.SetUVScale(uvScale);
+    }
+    float uvRotation = editedSprite.GetUVRotation();
+    if (ImGui::SliderAngle("UV回転", &uvRotation)) {
+        editedSprite.SetUVRotation(uvRotation);
+    }
+}
+
+void GameScene::DrawCameraSettings(std::size_t index)
+{
+    const bool active = index == cameras_.GetActiveIndex() && !isDebugCameraActive_;
+    ImGui::BeginDisabled(active);
+    if (ImGui::Button(active ? "使用中" : "このカメラを使う")) {
+        cameras_.SetActiveCamera(index);
+        isDebugCameraActive_ = false;
+    }
+    ImGui::EndDisabled();
+    auto& editableCamera = cameras_.GetCamera(index);
     Vector3 position = editableCamera.GetTranslate();
     if (ImGui::DragFloat3("位置##ViewCamera", &position.x, 0.1f)) { editableCamera.SetTranslate(position); }
     Vector3 rotation = editableCamera.GetRotate();
@@ -445,9 +478,11 @@ void GameScene::DrawCameraSettings()
         editableCamera.SetFarClip(farClip);
     }
 
-    ImGui::Text("デバッグカメラ");
-    ImGui::Text(isDebugCameraActive_ ? "状態：有効（F1で無効化）" : "状態：無効（F1で有効化）");
-    ImGui::Checkbox("デバッグカメラを有効にする", &isDebugCameraActive_);
+}
+
+void GameScene::DrawDebugCameraSettings()
+{
+    ImGui::Checkbox("デバッグカメラを使う（F1）", &isDebugCameraActive_);
     ImGui::Text("移動：W/A/S/D、上下：E/Q");
     ImGui::Text("視点操作：マウス");
     {

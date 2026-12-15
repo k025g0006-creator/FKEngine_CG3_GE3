@@ -2112,7 +2112,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _
 	EffekseerSceneEffect cosmicMist;
 	if (!cosmicMist.Initialize(device.Get(), commandQueue.Get(), swapChainDesc.BufferCount,
 		swapChainResources[0]->GetDesc(), rtvDesc.Format, dsvDesc.Format,
-		u"Resources/Effekseer/CosmicMist/CosmicMist.efkefc"))
+		u"Resources/Effekseer/CosmicMist/CosmicMist.efkefc", 0.4f))
 	{
 		Log(logStream, "CosmicMist: failed to initialize Effekseer or load the effect.");
 	}
@@ -2564,9 +2564,9 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _
 #ifdef FK_ENABLE_EFFEKSEER
 			if (cosmicMistRequested)
 			{
-				cosmicMist.Play();
+				cosmicMist.Play(0.0f, 0.5f, 0.0f);
 			}
-			cosmicMist.Update(clickDeltaTime, viewMatrix, projectionMatrix);
+			cosmicMist.Update(clickDeltaTime, viewMatrix.m, projectionMatrix.m);
 #endif
 			Matrix4x4 projectionMatrixSprite = MakeOrthographicMatrix(0.0f, 0.0f, float(kClientWidth), float(kClientHeight), 0.0f, 100.0f);
 

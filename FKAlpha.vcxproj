@@ -57,104 +57,9 @@
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
   <PropertyGroup Label="UserMacros" />
-  <Import Project="Config\BuildSettings.props" />
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <ClCompile>
-      <WarningLevel>Level3</WarningLevel>
-      <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_DEBUG;_WINDOWS;USE_IMGUI;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <ConformanceMode>true</ConformanceMode>
-      <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <MultiProcessorCompilation>true</MultiProcessorCompilation>
-      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <TreatWarningAsError>true</TreatWarningAsError>
-      <AdditionalIncludeDirectories>$(ProjectDir)Source\App;$(ProjectDir)Source\App;$(ProjectDir)Source\Engine\Core;$(ProjectDir)Source\Engine\Graphics;$(ProjectDir)Source\Engine\Input;$(ProjectDir)Source\Engine\Audio;$(ProjectDir)Source\Engine\Math;$(ProjectDir)Source\Engine\Debug;$(ProjectDir)externals\imgui;$(ProjectDir)externals\DirectXTex;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-    </ClCompile>
-    <Link>
-      <SubSystem>Windows</SubSystem>
-      <GenerateDebugInformation>true</GenerateDebugInformation>
-      <TreatLinkerWarningAsErrors>true</TreatLinkerWarningAsErrors>
-      <AdditionalOptions>/ignore:4049 /ignore:4098 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalDependencies>windowscodecs.lib;ole32.lib;d3d11.lib;mfplat.lib;mfreadwrite.lib;mfuuid.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
-    </Link>
-    <Manifest>
-      <EnableDpiAwareness>PerMonitorHighDPIAware</EnableDpiAwareness>
-    </Manifest>
-  </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <ClCompile>
-      <WarningLevel>Level3</WarningLevel>
-      <FunctionLevelLinking>true</FunctionLevelLinking>
-      <IntrinsicFunctions>true</IntrinsicFunctions>
-      <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <ConformanceMode>true</ConformanceMode>
-      <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <MultiProcessorCompilation>true</MultiProcessorCompilation>
-      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
-      <TreatWarningAsError>false</TreatWarningAsError>
-      <AdditionalIncludeDirectories>$(ProjectDir)Source\App;$(ProjectDir)Source\App;$(ProjectDir)Source\Engine\Core;$(ProjectDir)Source\Engine\Graphics;$(ProjectDir)Source\Engine\Input;$(ProjectDir)Source\Engine\Audio;$(ProjectDir)Source\Engine\Math;$(ProjectDir)Source\Engine\Debug;$(ProjectDir)externals\imgui;$(ProjectDir)externals\DirectXTex;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-    </ClCompile>
-    <Link>
-      <SubSystem>Windows</SubSystem>
-      <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>windowscodecs.lib;ole32.lib;d3d11.lib;mfplat.lib;mfreadwrite.lib;mfuuid.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
-    </Link>
-    <Manifest>
-      <EnableDpiAwareness>PerMonitorHighDPIAware</EnableDpiAwareness>
-    </Manifest>
-  </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'">
-    <ClCompile>
-      <WarningLevel>Level3</WarningLevel>
-      <FunctionLevelLinking>true</FunctionLevelLinking>
-      <IntrinsicFunctions>true</IntrinsicFunctions>
-      <SDLCheck>true</SDLCheck>
-      <PreprocessorDefinitions>_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <ConformanceMode>true</ConformanceMode>
-      <LanguageStandard>stdcpp20</LanguageStandard>
-      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <MultiProcessorCompilation>true</MultiProcessorCompilation>
-      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
-      <TreatWarningAsError>false</TreatWarningAsError>
-      <Optimization>Disabled</Optimization>
-      <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>$(ProjectDir)Source\App;$(ProjectDir)Source\App;$(ProjectDir)Source\Engine\Core;$(ProjectDir)Source\Engine\Graphics;$(ProjectDir)Source\Engine\Input;$(ProjectDir)Source\Engine\Audio;$(ProjectDir)Source\Engine\Math;$(ProjectDir)Source\Engine\Debug;$(ProjectDir)externals\imgui;$(ProjectDir)externals\DirectXTex;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-    </ClCompile>
-    <Link>
-      <SubSystem>Windows</SubSystem>
-      <GenerateDebugInformation>true</GenerateDebugInformation>
-      <LinkTimeCodeGeneration />
-      <AdditionalDependencies>windowscodecs.lib;ole32.lib;d3d11.lib;mfplat.lib;mfreadwrite.lib;mfuuid.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
-    </Link>
-    <Manifest>
-      <EnableDpiAwareness>PerMonitorHighDPIAware</EnableDpiAwareness>
-    </Manifest>
-  </ItemDefinitionGroup>
+  <Import Project="Config\Engine.props" />
   <ItemGroup>
-    <ClCompile Include="Source\Engine\Graphics\ModelManager.cpp" />
-    <ClCompile Include="Source\Engine\Graphics\Model.cpp" />
-    <ClCompile Include="Source\Engine\Graphics\ModelBase.cpp" />
-    <ClCompile Include="Source\Engine\Graphics\Object3DBase.cpp" />
-    <ClCompile Include="Source\Engine\Debug\DebugCamera.cpp" />
-    <ClCompile Include="Source\Engine\Debug\ImGuiManager.cpp" />
-    <ClCompile Include="Source\Engine\Graphics\DirectXBase.cpp" />
-    <ClCompile Include="Source\Engine\Graphics\ViewCamera.cpp" />
-    <ClCompile Include="Source\Engine\Graphics\MaltiCamera.cpp" />
-    <ClCompile Include="Source\Engine\Graphics\SRVInformationManager.cpp" />
-    <ClCompile Include="Source\Engine\Graphics\SpriteBase.cpp" />
-    <ClCompile Include="Source\Engine\Graphics\Sprite.cpp" />
-    <ClCompile Include="Source\Engine\Debug\D3DResourceLeakChecker.cpp" />
-    <ClCompile Include="Source\Engine\Input\Input.cpp" />
-    <ClCompile Include="Source\Engine\Core\Logger.cpp" />
     <ClInclude Include="Source\App\GameScene.h" />
-    <ClInclude Include="Source\Engine\Core\BaseScene.h" />
-    <ClInclude Include="Source\Engine\Core\AbstractSceneFactory.h" />
-    <ClCompile Include="Source\Engine\Core\BaseScene.cpp" />
-    <ClInclude Include="Source\Engine\Core\SceneManager.h" />
-    <ClCompile Include="Source\Engine\Core\SceneManager.cpp" />
     <ClInclude Include="Source\App\SceneFactory.h" />
     <ClCompile Include="Source\App\SceneFactory.cpp" />
     <ClInclude Include="Source\App\SceneId.h" />
@@ -164,12 +69,10 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
       <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
     </ClCompile>
-    <ClInclude Include="Source\Engine\Graphics\ParticleSystem.h" />
-    <ClCompile Include="Source\Engine\Graphics\ParticleSystem.cpp">
-      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
-      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
-    </ClCompile>
     <ClCompile Include="Source\App\GameSceneImGui.cpp" />
+    <ClCompile Include="Source\App\Editor.cpp" />
+    <ClCompile Include="Source\App\EditorUsage.cpp" />
+    <ClInclude Include="Source\App\EditorUsage.h" />
     <ClCompile Include="Source\App\GameSceneSmoke.cpp" />
     <ClInclude Include="Source\App\Game.h" />
     <ClCompile Include="Source\App\main.cpp" />
@@ -177,14 +80,10 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
       <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
     </ClCompile>
-    <ClCompile Include="Source\Engine\Math\Matrix4x4.cpp" />
-    <ClCompile Include="Source\Engine\Graphics\ResourceObject.cpp" />
-    <ClCompile Include="Source\Engine\Core\StringUtility.cpp" />
-    <ClCompile Include="Source\Engine\Audio\Sound.cpp" />
-    <ClCompile Include="Source\Engine\Core\WinApp.cpp" />
-    <ClCompile Include="Source\Engine\Core\FPFramework.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <FxCompile Include="Resources\Shaders\Shadow.VS.hlsl"><ExcludedFromBuild>true</ExcludedFromBuild></FxCompile>
+    <FxCompile Include="Resources\Shaders\Shadow.PS.hlsl"><ExcludedFromBuild>true</ExcludedFromBuild></FxCompile>
     <FxCompile Include="Resources\Shaders\Object3d.PS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
@@ -211,45 +110,21 @@
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Source\Engine\Graphics\ModelManager.h" />
-    <ClInclude Include="Source\Engine\Graphics\Model.h" />
-    <ClInclude Include="Source\Engine\Graphics\ModelBase.h" />
-    <ClInclude Include="Source\Engine\Graphics\Object3DBase.h" />
-    <ClInclude Include="Source\Engine\Graphics\BlendMode.h" />
-    <ClInclude Include="Source\Engine\Debug\DebugCamera.h" />
-    <ClInclude Include="Source\Engine\Debug\ImGuiManager.h" />
-    <ClInclude Include="Source\Engine\Graphics\DirectXBase.h" />
-    <ClInclude Include="Source\Engine\Graphics\ViewCamera.h" />
-    <ClInclude Include="Source\Engine\Graphics\MaltiCamera.h" />
-    <ClInclude Include="Source\Engine\Graphics\SRVInformationManager.h" />
-    <ClInclude Include="Source\Engine\Graphics\SpriteBase.h" />
-    <ClInclude Include="Source\Engine\Graphics\Sprite.h" />
-    <ClInclude Include="Source\Engine\Debug\D3DResourceLeakChecker.h" />
-    <ClInclude Include="Source\Engine\Input\Input.h" />
-    <ClInclude Include="Source\Engine\Core\Logger.h" />
-    <ClInclude Include="Source\Engine\Math\Matrix4x4.h" />
-    <ClInclude Include="Source\Engine\Graphics\ResourceObject.h" />
-    <ClInclude Include="Source\Engine\Audio\Sound.h" />
-    <ClInclude Include="Source\Engine\Core\StringUtility.h" />
-    <ClInclude Include="Source\Engine\Core\WinApp.h" />
-    <ClInclude Include="Source\Engine\Core\FPFramework.h" />
-  </ItemGroup>
-  <ItemGroup>
-  </ItemGroup>
-  <ItemGroup>
-  </ItemGroup>
-  <ItemGroup>
     <None Include="Resources\Shaders\Object3d.hlsli" />
     <None Include="Resources\Shaders\Particle.hlsli" />
     <None Include="Resources\Shaders\Sprite.hlsli" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ItemGroup>
+    <ProjectReference Include="FKEngine.vcxproj">
+      <Project>{9b3ac4fc-3604-4754-b93f-9fc3f65baca4}</Project>
+      <LinkLibraryDependencies>true</LinkLibraryDependencies>
+    </ProjectReference>
     <ProjectReference Include="externals\DirectXTex\DirectXTex.vcxproj">
       <Project>{371B9FA9-4C90-4AC6-A123-ACED756D6C77}</Project>
       <LinkLibraryDependencies>true</LinkLibraryDependencies>
     </ProjectReference>
-    <ProjectReference Include="externals\imgui\imgui.vcxproj" Condition="'$(Configuration)' == 'Debug'">
+    <ProjectReference Include="externals\imgui\imgui.vcxproj">
       <Project>{C84755B6-9685-49FA-B1B1-86376A8674A9}</Project>
       <LinkLibraryDependencies>true</LinkLibraryDependencies>
     </ProjectReference>
@@ -283,9 +158,11 @@
     <None Include="Config\exclusion.dic" />
     <None Include="Config\imgui.ini" />
     <None Include="README.md" />
+    <None Include="Tools\Blender\FKLink.py" />
     <None Include="Archive\README.md" />
   </ItemGroup>
   <Target Name="CopyRuntimeFiles" AfterTargets="Build">
+    <Copy SourceFiles="$(ProjectDir)Tools\Blender\FKLink.py" DestinationFolder="$(OutDir)Blender" SkipUnchangedFiles="true" />
     <ItemGroup>
       <RuntimeResources Include="$(ProjectDir)Resources\**\*" Exclude="$(ProjectDir)Resources\**\*.blend" />
       <RuntimeShaderDlls Include="$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll;$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" />
@@ -294,18 +171,4 @@
     <Copy SourceFiles="@(RuntimeShaderDlls)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
     <Copy SourceFiles="$(ProjectDir)Config\imgui.ini" DestinationFolder="$(OutDir)Config" SkipUnchangedFiles="true" Condition="Exists('$(ProjectDir)Config\imgui.ini')" />
   </Target>
-  <ItemGroup>
-    <ClCompile Include="Source\Engine\Math\Vector2.cpp" />
-    <ClCompile Include="Source\Engine\Math\Vector3.cpp" />
-    <ClInclude Include="Source\Engine\Math\Vector2.h" />
-    <ClInclude Include="Source\Engine\Math\Vector3.h" />
-    <ClInclude Include="Source\Engine\Math\Vector4.h" />
-    <ClInclude Include="Source\Engine\Math\Transform.h" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="Source\Engine\Graphics\TextureManager.cpp" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClInclude Include="Source\Engine\Graphics\TextureManager.h" />
-  </ItemGroup>
 </Project>

@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source">
+      <UniqueIdentifier>{2e6e540c-8a2a-4058-b514-d37ec3d53f48}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Engine">
+      <UniqueIdentifier>{107db04a-9b87-4daf-a651-f35ca78480df}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Engine\Audio">
+      <UniqueIdentifier>{f48e59dc-e13f-4b5b-b20c-8b5ded26e396}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Engine\Core">
+      <UniqueIdentifier>{ef0f841b-600d-484d-8932-8fc5c01d9c4b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Engine\Debug">
+      <UniqueIdentifier>{07df7187-bf60-4c26-ab95-83584c420e60}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Engine\Graphics">
+      <UniqueIdentifier>{fe8bd2dd-c052-4e57-8a2d-43fd4cd2fa93}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Engine\Input">
+      <UniqueIdentifier>{f6b3a044-2d3c-459e-8a97-d165b4e02dbc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Engine\Math">
+      <UniqueIdentifier>{05f6b633-fe8c-4655-a783-fae88834ef4f}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Engine\Graphics\ModelManager.cpp">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Graphics\BlenderScene.cpp">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClCompile>
+    <ClInclude Include="Source\Engine\Graphics\BlenderScene.h">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClInclude>
+    <ClCompile Include="Source\Engine\Graphics\Model.cpp">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Graphics\ModelBase.cpp">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Graphics\Object3DBase.cpp">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Debug\DebugCamera.cpp">
+      <Filter>Source\Engine\Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Debug\ImGuiManager.cpp">
+      <Filter>Source\Engine\Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Graphics\DirectXBase.cpp">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Graphics\ViewCamera.cpp">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Graphics\MaltiCamera.cpp">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Graphics\SRVInformationManager.cpp">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Debug\D3DResourceLeakChecker.cpp">
+      <Filter>Source\Engine\Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Input\Input.cpp">
+      <Filter>Source\Engine\Input</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Core\Logger.cpp">
+      <Filter>Source\Engine\Core</Filter>
+    </ClCompile>
+    <ClInclude Include="Source\Engine\Core\BaseScene.h">
+      <Filter>Source\Engine\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Core\AbstractSceneFactory.h">
+      <Filter>Source\Engine\Core</Filter>
+    </ClInclude>
+    <ClCompile Include="Source\Engine\Core\BaseScene.cpp">
+      <Filter>Source\Engine\Core</Filter>
+    </ClCompile>
+    <ClInclude Include="Source\Engine\Core\SceneManager.h">
+      <Filter>Source\Engine\Core</Filter>
+    </ClInclude>
+    <ClCompile Include="Source\Engine\Core\SceneManager.cpp">
+      <Filter>Source\Engine\Core</Filter>
+    </ClCompile>
+    <ClInclude Include="Source\Engine\Graphics\ParticleSystem.h">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Graphics\EffekseerSceneEffect.h">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClInclude>
+    <ClCompile Include="Source\Engine\Graphics\EffekseerSceneEffect.cpp">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Graphics\ParticleSystem.cpp">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Math\Matrix4x4.cpp">
+      <Filter>Source\Engine\Math</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Graphics\ResourceObject.cpp">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Core\StringUtility.cpp">
+      <Filter>Source\Engine\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Audio\Sound.cpp">
+      <Filter>Source\Engine\Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Core\WinApp.cpp">
+      <Filter>Source\Engine\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Core\FPFramework.cpp">
+      <Filter>Source\Engine\Core</Filter>
+    </ClCompile>
+    <ClInclude Include="Source\Engine\Graphics\ModelManager.h">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Graphics\Model.h">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Graphics\ModelBase.h">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Graphics\Object3DBase.h">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Graphics\BlendMode.h">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Debug\DebugCamera.h">
+      <Filter>Source\Engine\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Debug\ImGuiManager.h">
+      <Filter>Source\Engine\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Graphics\DirectXBase.h">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Graphics\ViewCamera.h">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Graphics\MaltiCamera.h">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Graphics\SRVInformationManager.h">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Debug\D3DResourceLeakChecker.h">
+      <Filter>Source\Engine\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Input\Input.h">
+      <Filter>Source\Engine\Input</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Core\Logger.h">
+      <Filter>Source\Engine\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Math\Matrix4x4.h">
+      <Filter>Source\Engine\Math</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Graphics\ResourceObject.h">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Audio\Sound.h">
+      <Filter>Source\Engine\Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Core\StringUtility.h">
+      <Filter>Source\Engine\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Core\WinApp.h">
+      <Filter>Source\Engine\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Core\FPFramework.h">
+      <Filter>Source\Engine\Core</Filter>
+    </ClInclude>
+    <ClCompile Include="Source\Engine\Graphics\SpriteBase.cpp">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Engine\Graphics\Sprite.cpp">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClCompile>
+    <ClInclude Include="Source\Engine\Graphics\SpriteBase.h">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Engine\Graphics\Sprite.h">
+      <Filter>Source\Engine\Graphics</Filter>
+    </ClInclude>
+    <ClCompile Include="Source\Engine\Graphics\TextureManager.cpp"><Filter>Source\Engine\Graphics</Filter></ClCompile>
+    <ClInclude Include="Source\Engine\Graphics\TextureManager.h"><Filter>Source\Engine\Graphics</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Engine\Math\Vector2.cpp"><Filter>Source\Engine\Math</Filter></ClCompile></ItemGroup>
+  <ItemGroup><ClCompile Include="Source\Engine\Math\Vector3.cpp"><Filter>Source\Engine\Math</Filter></ClCompile></ItemGroup>
+  <ItemGroup><ClInclude Include="Source\Engine\Math\Vector2.h"><Filter>Source\Engine\Math</Filter></ClInclude></ItemGroup>
+  <ItemGroup><ClInclude Include="Source\Engine\Math\Vector3.h"><Filter>Source\Engine\Math</Filter></ClInclude></ItemGroup>
+  <ItemGroup><ClInclude Include="Source\Engine\Math\Vector4.h"><Filter>Source\Engine\Math</Filter></ClInclude></ItemGroup>
+  <ItemGroup><ClInclude Include="Source\Engine\Math\Transform.h"><Filter>Source\Engine\Math</Filter></ClInclude></ItemGroup>
+</Project>

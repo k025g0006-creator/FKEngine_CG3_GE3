@@ -2,6 +2,7 @@
 
 #include <array>
 #include <memory>
+#include <span>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -15,6 +16,7 @@
 class DirectXBase;
 class Model;
 class ViewCamera;
+class SRVInformationManager;
 
 // 配置・変換・ライトと共通描画設定を担当する。見た目はModelを参照する。
 // ルートシグネチャとPSOは同じデバイスのインスタンス間で共有し、画像はTextureManagerから借りる。
@@ -42,6 +44,15 @@ public:
         float decay = 2.0f;
         float padding[2]{};
     };
+    struct ShadowSettings
+    {
+        enum class Filter { Fast, Balanced, High };
+        float strength = 0.9f;
+        float softness = 1.0f;
+        Filter filter = Filter::Balanced;
+    };
+    void DrawShadowMap(SRVInformationManager& descriptors, std::span<const Object3DBase* const> casters,
+        const ShadowSettings& settings) const;
     struct SpotLight
     {
         Vector4 color{ 1.0f, 1.0f, 1.0f, 1.0f };
@@ -109,6 +120,21 @@ private:
 
     struct RenderState
     {
+        ~RenderState();
+        Microsoft::WRL::ComPtr<ID3D12PipelineState> shadowPipeline;
+        Microsoft::WRL::ComPtr<ID3D12Resource> shadowMap;
+        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> shadowDsv;
+        SRVInformationManager* descriptors = nullptr;
+        UINT shadowIndex = UINT32_MAX;
+        struct ShadowData
+        {
+            Matrix4x4 lightViewProjection{};
+            float strength = 0.0f;
+            float filterStep = 0.0f;
+            float texelSize = 0.0f;
+            uint32_t filterSamples = 1;
+        } shadowData;
+        static_assert(sizeof(ShadowData) == 80);
         ID3D12Device* device = nullptr; // RootSignature/PSOがデバイスの寿命を保持する
         Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature;
         std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, kCountOfBlendMode> pipelineStates;

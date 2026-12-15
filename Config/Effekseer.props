@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <EffekseerSdkDir Condition="'$(EffekseerSdkDir)' == ''">$(FKEngineRoot)x64\EffekseerSDK</EffekseerSdkDir>
+    <EffekseerLibSuffix Condition="'$(Configuration)' == 'Debug'">d</EffekseerLibSuffix>
+    <EnableEffekseer Condition="'$(EnableEffekseer)' == '' and Exists('$(EffekseerSdkDir)\lib\EffekseerRendererDX12$(EffekseerLibSuffix).lib')">true</EnableEffekseer>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(EnableEffekseer)' == 'true'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(EffekseerSdkDir)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>FK_ENABLE_EFFEKSEER;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(EffekseerSdkDir)\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>Effekseer$(EffekseerLibSuffix).lib;EffekseerRendererDX12$(EffekseerLibSuffix).lib;EffekseerRendererLLGI$(EffekseerLibSuffix).lib;EffekseerRendererCommon$(EffekseerLibSuffix).lib;LLGI$(EffekseerLibSuffix).lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+</Project>
